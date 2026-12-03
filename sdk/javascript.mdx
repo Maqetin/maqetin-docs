@@ -1,17 +1,19 @@
 ---
 title: "JavaScript SDK"
-description: "Install @maqetin/sdk-js, send events from the browser or Node with a public key, and send transactional email from Node with a secret key."
+description: "Install @maqetin/sdk-js, send events from the browser with a public key, and send events and transactional email from your server with a secret key."
 icon: "code"
 ---
 
-One package sends events in from the browser or Node, and sends transactional email from your server. This page describes version 0.3.0; the source and every release are on [GitHub](https://github.com/Maqetin/maqetin-js).
+One package sends events in from the browser and from your server, and sends transactional email from your server. This page describes version 0.4.0; the source and every release are on [GitHub](https://github.com/Maqetin/maqetin-js).
 
 | Entry | Runs in | Key | What it does |
 |---|---|---|---|
-| `@maqetin/sdk-js` | Browser, Node | Public key, `mq_live_…` | `identify`, `track` (data in) |
-| `@maqetin/sdk-js/server` | Node only | Secret key, `mq_sec_…` | `messages.send` (transactional messages out) |
+| `@maqetin/sdk-js` | Browser, or a Node process that acts for one person | Public key, `mq_live_…` | `identify`, `track` (data in) |
+| `@maqetin/sdk-js/server` | Node only | Secret key, `mq_sec_…` | `identify`, `track` for any person (data in); `messages.send` (transactional messages out) |
 
 Both entries have the same version. A web bundle that imports the main entry never holds the server entry.
+
+The main entry keeps one person at a time: the one `identify` named last, with their identity token. On a server that handles many people, use [Send events from your server](#send-events-from-your-server) instead. A `track` with `{ userId }` for anyone else goes without a token, and a workspace in `required` mode refuses it with `401 token_required`.
 
 ## Send events
 
@@ -164,6 +166,54 @@ The SDK refuses a call alone, and reports it to `onError`, when it holds a value
 | `5xx` | The gateway is down or failing | Retries with backoff; after `maxRetries` drops and reports it |
 | Network error or timeout | No answer | Retries with the same message ids; after `maxRetries` drops and reports it |
 
+## Send events from your server
+
+Server events need `@maqetin/sdk-js` 0.4.0 or later.
+
+```ts
+import { MaqetinServer } from '@maqetin/sdk-js/server';
+
+const mq = new MaqetinServer({ secretKey: process.env.MAQETIN_SECRET_KEY });
+
+mq.identify({ userId: 'u_42', traits: { email: 'ada@example.com', country: 'GB' } });
+mq.track({ userId: 'u_42', event: 'kyc.started' });
+mq.track({ anonymousId: 'a_7f3c', event: 'pricing.viewed', properties: { plan: 'pro' } });
+
+// Before the process exits
+await mq.shutdown();
+```
+
+| Topic | How it works |
+|---|---|
+| Key | A secret key with the `events:write` scope, chosen when the key is made. A key without it gets `401`. See [API keys](/workspace/api-keys) |
+| The person | Every call names its person: `userId`, or `anonymousId` for a visitor who has not signed in. No identity token is needed: Maqetin trusts a secret key. One client serves every person |
+| Where it goes | `https://in.maqetin.com/v1/batch`. Set `eventsEndpoint` to use another host |
+| Queued | `identify` and `track` queue the event and return at once: `true`, or `false` when the call is refused. They never throw and never return a promise, so a call you do not await cannot crash your process |
+| Batches | Sent at 20 events (`flushAt`, at most 100) or 5 seconds after the first queued event (`flushIntervalMs`). One batch holds many people's events |
+| Retries | A 5xx, a 429 or a network error is retried with the same message ids, so Maqetin keeps each event once: up to `maxRetries` times (default 5) and for at most `retryBudgetMs` (default 5 minutes). Any other 4xx drops the batch |
+| Dropped events | Every event the SDK drops is reported to `onError`. With no `onError`, one console warning per kind of failure |
+| Queue size | Up to 10,000 events (`maxQueueSize`). When it is full, the oldest is dropped and reported |
+| Context | Nothing is collected for you. Pass `context: { userAgent, locale, timezone }` from the request if you want them on the profile. A `userAgent` over 512 characters is cut |
+| Event time | `timestamp` is a `Date`, default now. An event more than 365 days old is refused, because Maqetin refuses events that old |
+
+### Calls
+
+| Call | Returns | What it does |
+|---|---|---|
+| `identify({ userId, traits?, anonymousId?, timestamp?, messageId?, context? })` | `boolean` | Queues an `identify`. `traits` follow the same rules as in the browser. `anonymousId` links the visitor's earlier events to the person |
+| `track({ userId?, anonymousId?, event, properties?, timestamp?, messageId?, context? })` | `boolean` | Queues a `track` for `userId`, or for `anonymousId` when there is no `userId`. One of the two is required |
+| `trackImmediate({ … })` | `Promise<void>` | Sends one `track` now and waits for Maqetin, for an event you must not lose. Retried within the same limits. A refusal, or a failure that outlasts the retries, is thrown as `MaqetinRequestError` |
+| `flush({ timeoutMs? })` | `Promise<{ flushed, dropped }>` | Sends what is queued. With `timeoutMs`, stops waiting at the deadline; what is unsent stays queued |
+| `shutdown({ timeoutMs? })` | `Promise<{ flushed, dropped }>` | Stops taking events, sends what is queued and resolves within `timeoutMs` (default 10,000). What Maqetin has not accepted by then is dropped and reported. Never rejects |
+
+`messageId` is the event's id, at most 64 characters. The SDK makes one when you give none. The same id sent again is the same event.
+
+### Before the process stops
+
+An in-memory queue loses what it holds if the process dies. Call `await mq.shutdown()` when your process gets its stop signal, with a `timeoutMs` below your platform's grace period. While `flush`, `shutdown`, `trackImmediate` or `messages.send` is pending, the SDK keeps Node running through its retry waits.
+
+In a serverless function, call `await mq.flush({ timeoutMs })` before the handler returns, with a deadline below the function's timeout. The platform can freeze the function as soon as it returns, with events still queued.
+
 ## Send email from your server
 
 ```ts
@@ -186,7 +236,7 @@ const { messageId } = await mq.messages.send({
 | Before you send | The workspace must be [approved to send](/workspace/sending-approval), and `from` must be on a verified [sending domain](/messaging/sending-domains) of the workspace |
 | Where it goes | `https://api.maqetin.com/v1/public/messages`. Set `endpoint` to use another host |
 | Retries | A retry after a 5xx, a 429 or a network error carries the same `Idempotency-Key`, so it never sends a second message. If you give no key, the SDK makes one |
-| Errors | A 4xx is thrown at once as `MaqetinRequestError` with `status`, `code` and `message`. A 5xx, a 429 or a network error that outlasts the retries is thrown the same way. Nothing is dropped in silence, so the server entry has no `onError` and writes no warning |
+| Errors | A 4xx is thrown at once as `MaqetinRequestError` with `status`, `code` and `message`. A 5xx, a 429 or a network error that outlasts the retries is thrown the same way. Nothing is dropped in silence: `onError` is for queued events only, never for `messages.send` |
 | Result | `send` resolves to `{ messageId, status: 'queued' }`. [Send a message](/api-reference/send-message) lists every answer of the API |
 | Kind of message | Transactional. It ignores the contact's email opt-in, never reaches a suppressed address, and has no unsubscribe link |
 
@@ -207,11 +257,17 @@ const { messageId } = await mq.messages.send({
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | `secretKey` | `string` | Required | A secret key, `mq_sec_…`. Keep it on your server |
-| `endpoint` | `string` | `https://api.maqetin.com` | The API host |
-| `maxRetries` | `number` | `3` | Retries after the first try, on a 5xx, a 429 or a network error |
-| `retryBaseMs` | `number` | `500` | The backoff base. A retry waits at least the API's `Retry-After`, up to `retryMaxMs` |
-| `retryMaxMs` | `number` | `10000` | The longest wait between two retries |
-| `requestTimeoutMs` | `number` | `15000` | Gives up on a request after this long and retries it under the same idempotency key |
+| `endpoint` | `string` | `https://api.maqetin.com` | The API host, for `messages.send` |
+| `eventsEndpoint` | `string` | `https://in.maqetin.com` | The event host, for `identify` and `track` |
+| `maxRetries` | `number` | `3` for messages, `5` for events | Retries after the first try, on a 5xx, a 429 or a network error |
+| `retryBaseMs` | `number` | `500` | The backoff base. A retry waits at least the `Retry-After` answer, up to `retryMaxMs` |
+| `retryMaxMs` | `number` | `10000` for messages, `30000` for events | The longest wait between two retries |
+| `retryBudgetMs` | `number` | `300000` | Events only: a batch is dropped once its retries have taken this long |
+| `requestTimeoutMs` | `number` | `15000` for messages, `10000` for events | Gives up on a request after this long and retries it under the same idempotency key or message ids |
+| `flushAt` | `number` | `20` | Events only: send a batch when this many are queued, at most 100 |
+| `flushIntervalMs` | `number` | `5000` | Events only: send what is queued this long after the first event |
+| `maxQueueSize` | `number` | `10000` | Events only: the most events queued. When full, the oldest is dropped |
+| `onError` | `function` | One console warning per kind of failure | Events only: told of every dropped event, with the same fields as in the browser |
 | `fetch` | `function` | None | The `fetch` to send with |
 
 <Columns cols={2}>

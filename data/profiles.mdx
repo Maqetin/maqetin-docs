@@ -44,7 +44,7 @@ Maqetin keeps one profile for each person your app identifies: their traits, the
 - A `timezone` or `locale` you send as a trait wins over the one the SDK reads from the browser.
 - A new profile starts with `emailOptIn` set to `true`. Send `false` when the person has not agreed to email from journeys. An unsubscribe also sets it to `false`.
 - Once a call made with a secret key sets `email`, `phone` or `emailOptIn`, only another secret-key call can change it. A browser call can still fill one while it is empty.
-- Set those three from your server if you can: send a [batch](/api-reference/batch) with a secret key that has the `events:write` scope. [API keys](/workspace/api-keys) explains the two kinds of key.
+- Set those three from your server if you can, with a secret key that has the `events:write` scope: [`identify` from the SDK's server entry](/sdk/javascript#send-events-from-your-server), or a [batch](/api-reference/batch). [API keys](/workspace/api-keys) explains the two kinds of key.
 - Anyone can read the public key in your page, so a browser call can claim to be any person. [Identity verification](/data/identity-verification) closes that gap with a token your server signs.
 
 ## Limits
