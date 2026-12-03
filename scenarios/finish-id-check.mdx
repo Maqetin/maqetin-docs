@@ -28,13 +28,14 @@ See [How Maqetin fits together](/how-it-works) for what each piece is for.
 
 - Your workspace is approved to send. See [Sending approval](/workspace/sending-approval).
 - You have a verified sending domain. This scenario uses `mail.harbour-money.example`. See [Sending domains](/messaging/sending-domains).
-- Your app sends events with the JavaScript SDK, from your frontend, your backend or both. See the [Quickstart](/quickstart).
+- Your app sends events with the JavaScript SDK: from its frontend with your public key, from its backend with a secret key, or both. See the [Quickstart](/quickstart).
 
 ## What your app sends
 
-Three calls, at three different moments: `identify` when the person signs in, `track` when they start the check, and `track` again when they finish it. The main entry of the [JavaScript SDK](/sdk/javascript), `@maqetin/sdk-js`, makes them with your public key, the same way in the browser and in Node.
+Three calls, at three different moments: `identify` when the person signs in, `track` when they start the check, and `track` again when they finish it. Send them with the [JavaScript SDK](/sdk/javascript) from whichever side knows the moment: the browser with your public key, or your server with a secret key.
 
-```ts
+<CodeGroup>
+```ts Browser
 import { MaqetinClient } from '@maqetin/sdk-js';
 
 const mq = new MaqetinClient({ publicKey: 'mq_live_…' });
@@ -53,9 +54,30 @@ mq.track('kyc.started');
 mq.track('kyc.completed');
 ```
 
-- `tokenFromYourServer` is an identity token your server signed for `u_42`. A workspace starts in `required` mode, where a call that names a person without one is refused with `401 token_required`. See [Identity verification](/data/identity-verification).
-- `track` goes on the person `identify` named last, and carries their token. Before `identify`, or after `reset()`, an event belongs to the anonymous visitor and starts no journey.
-- On a server, set `disableAutoCollection: true` when you create the client. Otherwise the SDK sends the server's own time zone, locale and device id as the person's. Name the person on each `track` with `{ userId: 'u_42' }`, and call `await mq.close()` before a Node process exits.
+```ts Node.js server
+import { MaqetinServer } from '@maqetin/sdk-js/server';
+
+// The secret key needs the events:write scope. Keep it on your server.
+const mq = new MaqetinServer({ secretKey: process.env.MAQETIN_SECRET_KEY });
+
+// When the person signs in
+mq.identify({
+  userId: 'u_42',
+  traits: { email: 'ada@example.com', firstName: 'Ada', country: 'GB' },
+});
+
+// Later, when they start the ID check
+mq.track({ userId: 'u_42', event: 'kyc.started' });
+
+// Later still, when they finish it
+mq.track({ userId: 'u_42', event: 'kyc.completed' });
+```
+</CodeGroup>
+
+- In the browser, `tokenFromYourServer` is an identity token your server signed for `u_42`. A workspace starts in `required` mode, where a call that names a person without one is refused with `401 token_required`. See [Identity verification](/data/identity-verification).
+- In the browser, `track` goes on the person `identify` named last, and carries their token. Before `identify`, or after `reset()`, an event belongs to the anonymous visitor and starts no journey.
+- On your server, the server entry, `@maqetin/sdk-js/server`, names the person on every call with `userId` and needs no identity token: Maqetin trusts a secret key. One client serves every person. It needs `@maqetin/sdk-js` 0.4.0 or later. {/* TODO: confirm the version number when the release is on npm */}
+- On your server, `identify` and `track` queue the event and send it within 5 seconds. Call `await mq.shutdown()` before the process exits. In a serverless function, call `await mq.flush()` before the handler returns. See [Send events from your server](/sdk/javascript#send-events-from-your-server).
 
 ### Identify early
 

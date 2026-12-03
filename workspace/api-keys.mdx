@@ -48,7 +48,7 @@ You choose a secret key's scopes when you make it, and they never change. On `ap
 | `contacts:read` | List, read and export contacts and their messages. Ticked by default |
 | `contacts:delete` | Erase a contact |
 | `messages:send` | Send transactional messages, for example with `messages.send` in the [JavaScript SDK](/sdk/javascript#send-email-from-your-server). Ticked by default |
-| `events:write` | Send events to the event API from your server. See [Batch](/api-reference/batch) |
+| `events:write` | Send events from your server, with `identify` and `track` in the [JavaScript SDK](/sdk/javascript#send-events-from-your-server) or with [Batch](/api-reference/batch) |
 
 A secret key made with no scope ticked can only read contacts.
 
