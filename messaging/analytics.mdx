@@ -1,0 +1,55 @@
+---
+title: "Analytics"
+description: "What the console counts today: where people are in a journey, what its emails did, and every message a contact got."
+---
+
+The console counts three things today: where people are in each journey, what each journey's emails did, and every message each contact got. Opens and clicks that look like a mail scanner are left out of every count.
+
+## Where people are in a journey
+
+A journey's page shows **Where people are**: how many contacts are in each state, in all and at each step, across every version, with when they were counted.
+
+| State | Meaning |
+|---|---|
+| **Active** | Moving through steps now |
+| **Waiting** | Held at a Wait step |
+| **Completed** | Reached an Exit |
+| **Exited** | Taken out of the journey |
+| **Failed** | A step kept failing after its retries, so the contact left the journey there |
+
+The counts follow the walk through the journey: a contact whose email was refused still moves on and is still counted.
+
+Click **People** on a step's row to see who is at that step now, newest entry first; the button shows on a step that has people active or waiting at it. **Entered the journey** is when they entered the journey itself, whatever step they are at now. A contact's **Journeys** tab lists every journey they are or were in, with their state and the step they are at or ended at.
+
+## What a journey's emails did
+
+The **Email** section counts the messages the journey sent in the last 7, 30 or 90 days, picked under **Sent in the last**. It shows the totals and a row for every Send email step, at 0 when it sent nothing. Each column counts messages: an email opened three times counts once.
+
+| Column | Counts |
+|---|---|
+| **Sent** | Messages the journey sent |
+| **Delivered** | Of those, the ones the receiving server accepted |
+| **Opened** | The ones opened |
+| **Clicked** | The ones with a link clicked |
+| **Bounced** | The ones that bounced |
+| **Unsubscribed** | The ones the person unsubscribed from |
+
+## Every message a contact got
+
+A contact's **Messages** tab lists every email a journey step or an API send mailed them, newest first, with its status and its opens and clicks. Open a message to see **What happened**: every event once, oldest first. A scanner open or click shows there, marked as not counted.
+
+| Event | Meaning |
+|---|---|
+| Sent | Maqetin handed the email over for delivery |
+| Delivered | The receiving server accepted it |
+| Opened | The open pixel loaded |
+| Clicked | A link was clicked |
+| Bounced | It bounced, with its bounce class |
+| Unsubscribed | The person unsubscribed from it |
+| Failed | Maqetin refused to send it, with the reason, such as `suppressed` or `opted_out`. It never reached a mailbox |
+
+Maqetin keeps a message's subject, status and events, not the body. Your server can read the same messages with a secret key. See [Contacts](/api-reference/contacts).
+
+<Tip>
+  An open is a weak signal: some mail apps load images for the reader, which records an open whether or not the person read the email. A click says more.
+</Tip>

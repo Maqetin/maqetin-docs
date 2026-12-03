@@ -1,0 +1,45 @@
+---
+title: "Suppressions"
+description: "The addresses your workspace never mails, why each one is there, and how the owner adds or releases one."
+---
+
+The suppression list holds the addresses your workspace never mails, a transactional send included. Every send checks it, from a journey or from the API. You find it in the console under **Settings**, **Sending**, **Suppressions**.
+
+## Why an address is on the list
+
+| Reason | How it got there | Can it be released? |
+|---|---|---|
+| `hard_bounce` | The receiving server refused the address for good. Added by itself | Never |
+| `complaint` | The person marked an email as spam. Added by itself | Never |
+| `unsubscribe` | The person unsubscribed. Added by itself | Never |
+| `manual` | The owner added it by hand | Yes, by the owner |
+
+A hard bounce, a complaint and an unsubscribe also turn the contact's email opt-in off. See [Email](/messaging/email).
+
+The list belongs to the workspace: a suppressed address gets no email from any journey or send of that workspace. Deleting a contact does not take its address off the list.
+
+## Find an address
+
+The list is in address order. **Address starts with** matches the start of an address only: `jane` finds `jane.doe@example.com`, and `doe` finds nothing. A contact's page also says when Maqetin does not mail their address, and why.
+
+## Add an address
+
+<Steps>
+  <Step title="Open Suppressions">
+    In **Settings**, under **Sending**, click **Suppressions**.
+  </Step>
+  <Step title="Add it">
+    Click **Add address**, enter the **Email address** and confirm. It is suppressed with the reason `manual`.
+  </Step>
+</Steps>
+
+## Release an address
+
+Only an address with the reason `manual` can be released. Click **Release** on its row and confirm with **Release address**. Sends from the workspace can then reach it again. Releasing does not turn the contact's email opt-in back on: a person who unsubscribed stays opted out.
+
+## Who can do what
+
+| Action | Who |
+|---|---|
+| Read the list | Any member |
+| Add or release an address | The owner |

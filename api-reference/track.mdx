@@ -1,0 +1,71 @@
+---
+title: "Track"
+description: "Record one event that a person or an anonymous visitor did."
+api: "POST https://in.maqetin.com/v1/track"
+authMethod: "bearer"
+---
+
+Track records one event, and a journey can start on it. Send `event`, `channel` and a `userId`, an `anonymousId` or both; a visitor who has not signed in has only `anonymousId`.
+
+<Note>A call that names a `userId` needs the `Maqetin-Identity-Token` header in `required` mode, the default. A call with only an `anonymousId` needs none. See [Identity verification](/data/identity-verification).</Note>
+
+## Headers
+
+<ParamField header="Authorization" type="string" required>`Bearer mq_live_…`, your public key. A secret key is refused here: send events with a secret key to [`/v1/batch`](/api-reference/batch).</ParamField>
+<ParamField header="Maqetin-Identity-Token" type="string">A token your server signed for this `userId`. See [Identity token](/api-reference/introduction#identity-token).</ParamField>
+
+## Body
+
+The body is at most 32 KiB. Any other top-level field is a `400`.
+
+<ParamField body="event" type="string" required>The name of the event, at least 1 character. See [Name events](#name-events).</ParamField>
+<ParamField body="channel" type="string" required>Where the call came from: `web`, `ios`, `android`, `node`, `python`, `go` or `rest`. Use `rest` for your own HTTP calls.</ParamField>
+<ParamField body="userId" type="string">Your own id for the person, 1 to 256 characters. Required when there is no `anonymousId`.</ParamField>
+<ParamField body="anonymousId" type="string">The id of a visitor who has not signed in, 1 to 256 characters. Required when there is no `userId`.</ParamField>
+<ParamField body="properties" type="object" default="{}">What you know about the event. Any JSON values. Property names cannot hold the NUL character.</ParamField>
+<ParamField body="messageId" type="string">1 to 64 characters. A retry with the same id is stored once. See [Send an event once](/api-reference/introduction#send-an-event-once).</ParamField>
+<ParamField body="timestamp" type="string">When it happened, as an ISO 8601 date-time. Used only together with `sentAt`. See [Event time](/api-reference/introduction#event-time).</ParamField>
+<ParamField body="sentAt" type="string">When your client sent the request, as an ISO 8601 date-time.</ParamField>
+<ParamField body="sessionId" type="string">The id of the session, at most 256 characters.</ParamField>
+<ParamField body="sdkVersion" type="string">The version of the SDK that made the call.</ParamField>
+<ParamField body="context" type="object">Where the event was made. The SDK fills it for you. Same rules as the `context` of [Identify](/api-reference/identify).</ParamField>
+
+## Name events
+
+Name an event `object.action`, lower case and past tense, such as `order.placed`. The object is the part before the first dot. The gateway takes any name that is not empty, so the convention is yours to keep.
+
+Ten objects belong to Maqetin; do not use them for events of your own (the SDK sends `page.viewed` itself): `app`, `install`, `deeplink`, `screen`, `page`, `push`, `in_app`, `link`, `message` and `email`.
+
+## Response
+
+<ResponseField name="accepted" type="number" required>The number of events taken: `1`.</ResponseField>
+
+A `202` means the event is stored. A refusal has `error` and, for a body problem, `at`. See [Errors](/api-reference/errors#event-routes).
+
+<RequestExample>
+```bash cURL
+curl https://in.maqetin.com/v1/track \
+  -H 'Authorization: Bearer mq_live_…' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "userId": "user_123",
+  "event": "order.completed",
+  "properties": {
+    "orderId": "ord_1001",
+    "total": 49.9,
+    "currency": "USD"
+  },
+  "channel": "rest"
+}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 202
+{ "accepted": 1 }
+```
+
+```json 400
+{ "error": "invalid payload", "at": ["/channel"] }
+```
+</ResponseExample>

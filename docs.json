@@ -1,72 +1,154 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "Maqetin Docs",
+  "description": "Documentation for Maqetin: send events from your product and message your users when they act or stall.",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#17171A",
+    "light": "#FFCB2E",
+    "dark": "#17171A"
+  },
+  "background": {
+    "color": {
+      "light": "#F2F2EC",
+      "dark": "#17171A"
+    }
+  },
+  "fonts": {
+    "family": "Familjen Grotesk"
   },
   "favicon": "/favicon.svg",
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "api": {
+    "playground": {
+      "display": "simple"
+    }
+  },
   "navigation": {
-    "pages": [
+    "tabs": [
       {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "index",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Data",
+            "pages": [
+              "data/events",
+              "data/profiles",
+              "data/contacts",
+              "data/segments",
+              "data/identity-verification"
+            ]
+          },
+          {
+            "group": "Messaging",
+            "pages": [
+              "messaging/journeys",
+              "messaging/templates",
+              "messaging/email",
+              "messaging/sending-domains",
+              "messaging/deliverability",
+              "messaging/suppressions",
+              "messaging/analytics"
+            ]
+          },
+          {
+            "group": "Workspace",
+            "pages": [
+              "workspace/workspaces",
+              "workspace/members-and-roles",
+              "workspace/api-keys",
+              "workspace/sending-approval"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "SDKs",
+        "groups": [
+          {
+            "group": "SDKs",
+            "pages": [
+              "sdk/overview"
+            ]
+          },
+          {
+            "group": "JavaScript",
+            "pages": [
+              "sdk/javascript",
+              "sdk/javascript-privacy",
+              "sdk/javascript-own-domain"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "api-reference/introduction",
+              "api-reference/errors"
+            ]
+          },
+          {
+            "group": "Events",
+            "pages": [
+              "api-reference/identify",
+              "api-reference/track",
+              "api-reference/batch"
+            ]
+          },
+          {
+            "group": "Messages and contacts",
+            "pages": [
+              "api-reference/send-message",
+              "api-reference/contacts"
+            ]
+          }
         ]
       }
     ],
     "global": {
       "anchors": [
         {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
+          "anchor": "Website",
+          "href": "https://maqetin.com",
+          "icon": "globe"
         }
       ]
     }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
   },
   "navbar": {
     "links": [
       {
         "label": "Support",
-        "href": "mailto:support@mintlify.com"
+        "href": "mailto:support@maqetin.com"
+      },
+      {
+        "type": "github",
+        "href": "https://github.com/Maqetin/maqetin-js"
       }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
     ]
+  },
+  "seo": {
+    "metatags": {
+      "og:site_name": "Maqetin Docs"
+    }
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/Maqetin"
     }
   }
 }

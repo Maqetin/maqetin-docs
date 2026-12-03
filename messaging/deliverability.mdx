@@ -1,0 +1,59 @@
+---
+title: "Deliverability"
+description: "What Maqetin does so your email arrives: authentication, bounce and complaint handling, unsubscribe and sending limits, and what you control."
+---
+
+Mailbox providers decide where an email lands from its authentication, the quality of the list and how people respond to it. Maqetin handles the parts it can and leaves the rest to you. Nobody can guarantee inbox placement.
+
+## Authentication
+
+| Record | What it does |
+|---|---|
+| **DKIM** | Every email is signed for your domain, through the DKIM CNAME you publish |
+| **Return path** | The `bounce.<domain>` CNAME puts the return path on your own domain, so bounces and complaints come back to Maqetin |
+| **DMARC** | Checked on the domain or its parent domain. The policy is yours to set |
+
+A domain sends only once its DKIM, return-path and tracking records verify. Maqetin checks every domain again every day; if a record that had verified goes missing three checks in a row, sending from that domain is paused until it is back. See [Sending domains](/messaging/sending-domains).
+
+## Bounces, complaints and unsubscribes
+
+An address must be well-formed and at most 254 characters when it reaches a profile or a send. Maqetin does not check that the mailbox exists before it sends: the first hard bounce tells it, and the address is suppressed. Maqetin reads every bounce that comes back and records it on the message, with a bounce class.
+
+| Bounce class | Meaning | What Maqetin does |
+|---|---|---|
+| Hard | The address does not exist | Suppresses the address and turns the contact's email opt-in off |
+| Soft | A full mailbox, a temporary refusal, a message that waited too long | Records it. The address stays deliverable |
+| Policy | The receiver refused the content, the authentication or the sending rate | Records it. The address stays deliverable |
+| Egress | The email was blocked on its way out, so nothing is known about the address | Records it. The address stays deliverable |
+
+- **Complaint.** When a person marks an email as spam and their mailbox provider reports it back, Maqetin suppresses the address with the reason `complaint` and turns the contact's email opt-in off.
+- **Unsubscribe.** Every journey email carries a visible **Unsubscribe** link and the headers for one-click unsubscribe. An unsubscribe turns the opt-in off and suppresses the address. See [Email](/messaging/email).
+
+A suppressed address gets no email from the workspace, transactional included. See [Suppressions](/messaging/suppressions). Journey email never reaches a contact whose opt-in is off.
+
+Security scanners open and click links before a person does. Maqetin flags opens and clicks that look like a scanner: they stay on the message's timeline, are never counted, and never answer a journey's open or click check.
+
+## Limits that protect your sending
+
+- **Automatic pause.** Maqetin pauses a workspace's sending when too many of its first sends hard-bounce, or when its hard-bounce or complaint rate over a day is too high. Maqetin staff review it and resume sending.
+- **Contacts nobody vouched for.** Your public key can create contacts with any address. Journey email to a contact whose address only ever came from your public key, and who was never delivered to, is limited to a number of emails an hour for the workspace. The limit grows as your workspace delivers with few bounces. A send over it is recorded as failed with the reason `recipient_limited`. An address your server sets with a secret key, in an `identify` call sent through a [batch](/api-reference/batch), is not limited. See [Profiles](/data/profiles).
+- **Email to another contact.** A journey step that sends to another contact, named by a trait, sends at most five emails an hour to each recipient. See [Journeys](/messaging/journeys#send-to-another-contact).
+
+### While sending is paused
+
+| What | Behaviour |
+|---|---|
+| Transactional send | Answers `409 SENDING_PAUSED` |
+| Publishing a journey | Refused |
+| A journey's email | Waits at its step and goes out after the resume |
+| An email already queued when the pause starts | Refused, and not sent later |
+
+## What you control
+
+- **Your domains.** Publish the records each sending domain needs, keep them in place, and set your own DMARC policy.
+- **Who gets journey email.** Set the trait `emailOptIn` to `false` for a contact who did not agree to it.
+- **Your list.** Add an address to the [suppression list](/messaging/suppressions) by hand to stop all email to it.
+- **How often a journey mails.** Choose who can enter, whether a contact can enter again, and how long each Wait lasts. See [Journeys](/messaging/journeys).
+- **Your content.** Write [templates](/messaging/templates) people want to open.
+
+The journey's page counts what its emails did: sent, delivered, opened, clicked, bounced and unsubscribed. Each message on a contact's page shows its own events. See [Analytics](/messaging/analytics).

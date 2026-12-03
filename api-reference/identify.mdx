@@ -1,0 +1,100 @@
+---
+title: "Identify"
+description: "Create or update the profile of a person, with their traits."
+api: "POST https://in.maqetin.com/v1/identify"
+authMethod: "bearer"
+---
+
+Identify upserts a profile: it creates it the first time a `userId` is seen and updates its traits after that. Send it when a person signs up, signs in or changes their details.
+
+<Note>This call names a `userId`, so in `required` mode, the default, it also needs the `Maqetin-Identity-Token` header. See [Identity verification](/data/identity-verification).</Note>
+
+## Headers
+
+<ParamField header="Authorization" type="string" required>`Bearer mq_live_…`, your public key. A secret key is refused here: send events with a secret key to [`/v1/batch`](/api-reference/batch).</ParamField>
+<ParamField header="Maqetin-Identity-Token" type="string">A token your server signed for this `userId`. Needed in `required` mode. See [Identity token](/api-reference/introduction#identity-token).</ParamField>
+
+## Body
+
+The body is at most 32 KiB. Any other top-level field is a `400`.
+
+<ParamField body="userId" type="string" required>Your own id for the person, 1 to 256 characters.</ParamField>
+
+<ParamField body="traits" type="object" required>
+  What you know about the person. Send `{}` when you have nothing to add. Trait names cannot hold the NUL character. Any trait not listed here can hold any JSON value.
+
+  <Expandable title="traits with a type">
+    <ParamField body="email" type="string">A valid email address.</ParamField>
+    <ParamField body="phone" type="string">A string.</ParamField>
+    <ParamField body="firstName" type="string">A string.</ParamField>
+    <ParamField body="lastName" type="string">A string.</ParamField>
+    <ParamField body="plan" type="string">A string.</ParamField>
+    <ParamField body="country" type="string">A string.</ParamField>
+    <ParamField body="createdAt" type="string">An ISO 8601 date-time. Maqetin stores it in UTC.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="channel" type="string" required>Where the call came from: `web`, `ios`, `android`, `node`, `python`, `go` or `rest`. Use `rest` for your own HTTP calls.</ParamField>
+<ParamField body="anonymousId" type="string">The id the person had before they signed in, at most 256 characters. Their earlier anonymous events join the profile.</ParamField>
+<ParamField body="messageId" type="string">1 to 64 characters. A retry with the same id is stored once. See [Send an event once](/api-reference/introduction#send-an-event-once).</ParamField>
+<ParamField body="timestamp" type="string">When it happened, as an ISO 8601 date-time. Used only together with `sentAt`. See [Event time](/api-reference/introduction#event-time).</ParamField>
+<ParamField body="sentAt" type="string">When your client sent the request, as an ISO 8601 date-time.</ParamField>
+<ParamField body="sessionId" type="string">The id of the session, at most 256 characters.</ParamField>
+<ParamField body="sdkVersion" type="string">The version of the SDK that made the call.</ParamField>
+
+<ParamField body="context" type="object">
+  Where the call was made. The SDK fills it for you. Keys not listed here can hold any JSON value.
+
+  <Expandable title="context fields with a rule">
+    <ParamField body="timezone" type="string">An IANA time zone, at most 64 characters.</ParamField>
+    <ParamField body="locale" type="string">At most 35 characters.</ParamField>
+    <ParamField body="deviceId" type="string">At most 64 characters.</ParamField>
+    <ParamField body="userAgent" type="string">At most 512 characters.</ParamField>
+    <ParamField body="library" type="object">`name` and `version`, both strings, both required.</ParamField>
+    <ParamField body="app" type="object">`name`, `version` and `build`, all strings.</ParamField>
+    <ParamField body="os" type="object">`name` and `version`, both strings.</ParamField>
+    <ParamField body="device" type="object">`model` and `manufacturer`, both strings.</ParamField>
+    <ParamField body="page" type="object">`url` (at most 768 characters), `path` (256), `referrer` (512) and `title` (200). No other key.</ParamField>
+    <ParamField body="campaign" type="object">`source`, `medium`, `name`, `term` and `content` (each at most 100 characters), `clickIds` (an object of known ad click ids, each 1 to 256 characters) and `capturedAt` (an ISO 8601 date-time). No other key.</ParamField>
+    <ParamField body="consent" type="object">`analytics` (required), `adStorage`, `adUserData`, `adPersonalization` and `push`, each `granted`, `denied` or `unset`; `gpc` and `childDirected`, booleans; `att`, one of `notDetermined`, `restricted`, `denied` or `authorized`; `v`, a whole number; `ts`, an ISO 8601 date-time. No other key.</ParamField>
+    <ParamField body="userAgentData" type="object">`brands` (at most 10 of `{ brand, version }`), `mobile` (a boolean) and `platform` (at most 64 characters). No other key.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="accepted" type="number" required>The number of events taken: `1`.</ResponseField>
+
+A `202` means the call is stored. A refusal has `error` and, for a body problem, `at`. See [Errors](/api-reference/errors#event-routes).
+
+<RequestExample>
+```bash cURL
+curl https://in.maqetin.com/v1/identify \
+  -H 'Authorization: Bearer mq_live_…' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "userId": "user_123",
+  "traits": {
+    "email": "ada@example.com",
+    "firstName": "Ada",
+    "lastName": "Lovelace",
+    "plan": "pro"
+  },
+  "channel": "rest"
+}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 202
+{ "accepted": 1 }
+```
+
+```json 400
+{ "error": "invalid payload", "at": ["/traits/email"] }
+```
+
+```json 401
+{ "error": "token_required" }
+```
+</ResponseExample>

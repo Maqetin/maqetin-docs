@@ -1,0 +1,37 @@
+---
+title: "SDKs"
+description: "The SDK Maqetin ships today, and how to send events from a platform without one."
+sidebarTitle: "Overview"
+icon: "boxes-stacked"
+---
+
+Maqetin ships one SDK today: JavaScript, for the browser and your server. SDKs for other languages and platforms are not released.
+
+## JavaScript
+
+One package, `@maqetin/sdk-js`, has two entries. The browser entry sends events with a public key. The server entry sends transactional email with a secret key and refuses to run in a web page.
+
+```sh
+npm install @maqetin/sdk-js
+```
+
+<Card title="JavaScript SDK" icon="code" href="/sdk/javascript">
+  The install command, the options, what the SDK collects and how to send email from Node.
+</Card>
+
+## Until your platform has an SDK
+
+Send the same events with the REST calls. Their `channel` field says where a call came from; use `rest` for a call you make yourself.
+
+<Columns cols={2}>
+  <Card title="Events" icon="bolt" href="/data/events">
+    What an event is and the fields each call takes.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/introduction">
+    The routes, their bodies and their answers.
+  </Card>
+</Columns>
+
+## Public keys and secret keys
+
+A public key goes in your web page or app and only sends events. A secret key stays on your server and does what its scopes allow, such as reading contacts and sending messages. See [API keys](/workspace/api-keys).

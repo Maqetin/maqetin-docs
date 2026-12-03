@@ -1,0 +1,85 @@
+:root {
+  --signal: #ffcb2e;
+  --on-signal: #17171a;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+#navigation-items a[aria-current="page"] {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+#navbar a.nav-tabs-item[data-active="true"] > div.absolute {
+  height: 3px;
+  background: var(--signal);
+}
+
+#table-of-contents a[data-active="true"] {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+[data-component-part="step-indicator"] {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+#content-area p a:not([data-component-part]),
+#content-area li a:not([data-component-part]) {
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+#content-area p a:not([data-component-part]):hover,
+#content-area li a:not([data-component-part]):hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.callout[data-callout-type="note"],
+.callout[data-callout-type="info"],
+.callout[data-callout-type="tip"],
+.callout[data-callout-type="check"] {
+  background: rgb(23 23 26 / 0.04);
+  border-color: rgb(23 23 26 / 0.12);
+  box-shadow: inset 4px 0 0 var(--signal);
+}
+
+.callout[data-callout-type="note"] svg,
+.callout[data-callout-type="info"] svg,
+.callout[data-callout-type="tip"] svg,
+.callout[data-callout-type="check"] svg,
+.callout[data-callout-type="note"] [data-component-part="callout-content"],
+.callout[data-callout-type="info"] [data-component-part="callout-content"],
+.callout[data-callout-type="tip"] [data-component-part="callout-content"],
+.callout[data-callout-type="check"] [data-component-part="callout-content"] {
+  color: #17171a;
+}
+
+html.dark .callout[data-callout-type="note"],
+html.dark .callout[data-callout-type="info"],
+html.dark .callout[data-callout-type="tip"],
+html.dark .callout[data-callout-type="check"] {
+  background: rgb(242 242 236 / 0.06);
+  border-color: rgb(242 242 236 / 0.14);
+}
+
+html.dark .callout[data-callout-type="note"] svg,
+html.dark .callout[data-callout-type="info"] svg,
+html.dark .callout[data-callout-type="tip"] svg,
+html.dark .callout[data-callout-type="check"] svg,
+html.dark .callout[data-callout-type="note"] [data-component-part="callout-content"],
+html.dark .callout[data-callout-type="info"] [data-component-part="callout-content"],
+html.dark .callout[data-callout-type="tip"] [data-component-part="callout-content"],
+html.dark .callout[data-callout-type="check"] [data-component-part="callout-content"] {
+  color: #f2f2ec;
+}

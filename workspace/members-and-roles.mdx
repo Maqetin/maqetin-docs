@@ -1,0 +1,83 @@
+---
+title: "Members and roles"
+description: "What the owner, admin and member roles can do, and how to invite, change, remove and hand over."
+icon: "users"
+---
+
+Every member of a workspace has one role: **Owner**, **Admin** or **Member**. A workspace has one owner: the person who made it, or the member it was handed to.
+
+## What each role can do
+
+Each role can do everything the role below it can. An action your role does not allow is hidden or turned off in the console.
+
+| Action | Member | Admin | Owner |
+|---|:---:|:---:|:---:|
+| See the workspace and its members | Yes | Yes | Yes |
+| Work with contacts, segments, templates and journeys, and publish, pause and resume journeys | Yes | Yes | Yes |
+| Read the suppression list, and check a sending domain's records | Yes | Yes | Yes |
+| See the API keys, and make or revoke a public key | | Yes | Yes |
+| Add a sending domain, and change its postal address | | Yes | Yes |
+| Ask for sending approval, and read the answers and any reason it was turned down | | Yes | Yes |
+| List the identity keys and read the identity-token mode | | Yes | Yes |
+| Make or revoke a secret key | | | Yes |
+| Make, rotate or revoke an identity key, and set the identity-token mode | | | Yes |
+| Invite people, see and revoke invites | | | Yes |
+| Change a role, remove a member, hand the workspace over | | | Yes |
+| Rename or delete the workspace | | | Yes |
+| Remove a sending domain | | | Yes |
+| Archive a journey, or delete one that was never published | | | Yes |
+| Export or erase a contact | | | Yes |
+| Add or release a suppressed address | | | Yes |
+
+[API keys](/workspace/api-keys) and [Identity verification](/data/identity-verification) explain the keys. Every role sees the **Members** tab under **Settings**: each member with their role and the day they joined.
+
+## Invite a teammate
+
+<Steps>
+  <Step title="Open the Invites tab">
+    Only the owner invites. Open **Settings** and the **Invites** tab, or choose **Invite a teammate** on the **Members** tab.
+  </Step>
+  <Step title="Enter the address and the role">
+    Enter the **Email** and pick a **Role**: **Member** or **Admin**. You cannot invite an owner.
+  </Step>
+  <Step title="Send it">
+    Choose **Send invite**. Maqetin emails the address, naming the workspace and you, and when the invite expires.
+  </Step>
+</Steps>
+
+| Limit | Value |
+|---|---|
+| An invite expires after | 7 days |
+| Invites a workspace can send | At most 20 in 24 hours. Revoked, declined and accepted invites count; each stops counting 24 hours after it was sent |
+| Invite again | Not to an address that is already a member or has a pending invite. To change a pending invite's role, revoke it and send a new one |
+
+The **Invites** tab lists every invite, newest first, with its role, status (**Pending**, **Accepted**, **Declined**, **Revoked** or **Expired**), the day it was sent and when it expires. **Revoke** stops a pending invite; you can then invite the address again.
+
+## Join a workspace
+
+The invited person signs in with the invited address (see [Sign in](/workspace/workspaces#sign-in)) and sees their pending invites first. **Accept** joins with the invite's role. **Decline** clears it, and the owner can invite that address again. An invite that expired, was revoked or was already answered cannot be accepted: ask the owner for a new one.
+
+## Change a role or remove a member
+
+Only the owner does either, on the member's row of the **Members** tab. The owner's own role cannot change this way, and the owner cannot be removed.
+
+| Action | How | Effect |
+|---|---|---|
+| Change a role | Choose **Make admin** or **Make member**, then confirm | Works at once. You can change it back any time. To give up the owner role, hand the workspace over |
+| Remove | Choose **Remove** and type their address to confirm | They lose access at their next request; their other workspaces are untouched. Cannot be undone, but you can invite the address again |
+
+## Hand the workspace to another member
+
+The owner can make another member the owner. You become an admin, so you keep access and can then leave.
+
+<Steps>
+  <Step title="Pick the new owner">
+    Open **Settings**. On the **General** tab, under **Owner**, pick the **New owner**, or choose **Make owner** on a row of the **Members** tab.
+  </Step>
+  <Step title="Confirm">
+    Choose **Make owner** and confirm. You cannot take it back: only the new owner can hand the workspace to you again.
+  </Step>
+</Steps>
+
+- Only a member can take it over. To hand it to someone outside, invite them first.
+- A person who already owns 5 workspaces cannot take another, nor can one who owns a workspace with the same name. For a name clash, rename one of the two first; case and extra spaces do not make a name different.

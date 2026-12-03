@@ -1,0 +1,73 @@
+---
+title: "Workspaces"
+description: "Sign in with an emailed code, then create, switch, rename, leave or delete a workspace."
+icon: "building"
+---
+
+A workspace holds your contacts, events, journeys and keys. You can belong to several, and each has its own members, keys and data.
+
+## Sign in
+
+Maqetin has no passwords: you sign in with a six-digit code sent to your email address. Signing up is the same flow; a new account has no workspace until you create one or accept an invite.
+
+<Steps>
+  <Step title="Enter your address">
+    On the sign-in screen, enter your **Work email** and choose **Send code**. A short security check runs first; the code is sent once it passes.
+  </Step>
+  <Step title="Type the code">
+    Open the email "Your Maqetin sign-in code", type its six digits under **Sign-in code** and choose **Sign in**.
+  </Step>
+</Steps>
+
+| Limit | Value |
+|---|---|
+| A code works for | 5 minutes |
+| Wrong codes before it locks | 3. Choose **Send a new code** to get another |
+| Codes to one address | At most 3 in 10 minutes |
+| Code requests from one IP address | At most 5 a minute |
+
+Past either of the last two limits, the screen says how long to wait. To change your sign-in address, open the workspace menu, choose **Account**, enter the **New email** and type the code sent there. Your access to every workspace stays as it was.
+
+After you sign in, the console shows:
+
+| You have | You see |
+|---|---|
+| A pending invite | **Your invites**, to **Accept** or **Decline** each. See [Members and roles](/workspace/members-and-roles#join-a-workspace). |
+| No workspace | **Create your workspace**, with a name field. |
+| One workspace | That workspace's **Get started** page. |
+| Several workspaces | **Choose a workspace**, listing every one you belong to. |
+
+## Create a workspace
+
+<Steps>
+  <Step title="Open the workspace menu">
+    Choose the workspace name at the top of the side navigation, then **Create workspace**. The menu shows how many of your five you own already.
+  </Step>
+  <Step title="Name it">
+    Enter the **Workspace name** and choose **Create workspace**. The new workspace opens, with you as its owner.
+  </Step>
+</Steps>
+
+| Rule | Detail |
+|---|---|
+| Name | Up to 64 characters: letters, numbers, spaces and `. _ - ' &` |
+| Workspaces you own | At most 5. One handed to you counts; one you were invited to, deleted or handed on does not. Delete or hand one over to make room |
+| Same name | You cannot own two with the same name. Case and extra spaces do not make a name different. Another person can use it for theirs |
+
+## Manage a workspace
+
+| Task | Who | How |
+|---|---|---|
+| Switch | Anyone | Open the workspace menu. **Your workspaces** lists each one with your role; choose one. A **Suspended** one cannot be opened: ask its owner or Maqetin support |
+| Rename | Owner | **Settings** > **General** tab > **Name**: change the **Workspace name**, choose **Save name**. The workspace id and slug stay; both show under **Details** with the status and creation day |
+| Leave | Admin, member | **Settings** > **General** tab > **Leave workspace**, then type the workspace name. You lose access at your next request; your other workspaces stay. Only a new invite from the owner brings you back |
+
+The owner cannot leave. First see [Hand the workspace to another member](/workspace/members-and-roles#hand-the-workspace-to-another-member).
+
+## Delete a workspace
+
+Only the owner can. Open **Settings**, choose **Delete workspace** on the **General** tab, and type the workspace name to confirm. You can use the name again for a new workspace.
+
+<Warning>
+  Deleting a workspace cannot be undone. Access stops at once for every member, and pending invites are withdrawn. Its API keys are refused and its journeys send nothing. Its contacts, events and messages are erased after 30 days.
+</Warning>

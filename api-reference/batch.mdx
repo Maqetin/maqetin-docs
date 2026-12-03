@@ -1,0 +1,105 @@
+---
+title: "Batch"
+description: "Send 1 to 100 identify and track calls in one request."
+api: "POST https://in.maqetin.com/v1/batch"
+authMethod: "bearer"
+---
+
+Send up to 100 `identify` and `track` items in one request; the JavaScript SDK sends every call this way. A batch is taken whole or not at all: one refused item refuses the request, and nothing of it is stored.
+
+<Note>An item that names a `userId` needs the `Maqetin-Identity-Token` header in `required` mode, the default, unless you send the batch with a secret key. See [Identity verification](/data/identity-verification).</Note>
+
+## Limits
+
+| What | Limit |
+|---|---|
+| Items | 1 to 100 |
+| Body | 512 KiB |
+| One item as stored | 900,000 bytes. Over it, the whole request is a `413`, with `at` naming the item. |
+| Rate | Each item counts against the key's rate: a batch of 100 counts 100 events. See [Rate limits](/api-reference/introduction#rate-limits). |
+
+## Headers
+
+<ParamField header="Authorization" type="string" required>`Bearer mq_live_…`, your public key, or `Bearer mq_sec_…`, a secret key with the `events:write` scope. A secret key without that scope is a `401`.</ParamField>
+<ParamField header="Maqetin-Identity-Token" type="string">A token your server signed for the person the batch names. One token covers the request, so every item with a `userId` must name the token's `sub`. A batch sent with a secret key needs no token. See [Identity token](/api-reference/introduction#identity-token).</ParamField>
+
+## Body
+
+Any top-level field that is not listed here is a `400`.
+
+<ParamField body="batch" type="object[]" required>
+  1 to 100 items. Each has a `type` and follows the rules of that call.
+
+  <Expandable title="an identify item">
+    <ParamField body="type" type="string" required>`identify`.</ParamField>
+    <ParamField body="userId" type="string" required>Your own id for the person, 1 to 256 characters.</ParamField>
+    <ParamField body="traits" type="object" required>The traits, as in [Identify](/api-reference/identify).</ParamField>
+    <ParamField body="channel" type="string" required>`web`, `ios`, `android`, `node`, `python`, `go` or `rest`.</ParamField>
+
+    Optional: `anonymousId`, `messageId`, `timestamp`, `sessionId`, `sdkVersion` and `context`, as in [Identify](/api-reference/identify).
+  </Expandable>
+
+  <Expandable title="a track item">
+    <ParamField body="type" type="string" required>`track`.</ParamField>
+    <ParamField body="event" type="string" required>The name of the event, at least 1 character.</ParamField>
+    <ParamField body="channel" type="string" required>`web`, `ios`, `android`, `node`, `python`, `go` or `rest`.</ParamField>
+    <ParamField body="userId" type="string">1 to 256 characters. An item needs a `userId`, an `anonymousId` or both.</ParamField>
+    <ParamField body="anonymousId" type="string">1 to 256 characters.</ParamField>
+
+    Optional: `properties`, `messageId`, `timestamp`, `sessionId`, `sdkVersion` and `context`, as in [Track](/api-reference/track).
+  </Expandable>
+</ParamField>
+
+<ParamField body="sentAt" type="string">When your client sent the request, as an ISO 8601 date-time. Send it once, on the batch: an item cannot carry its own `sentAt`. See [Event time](/api-reference/introduction#event-time).</ParamField>
+
+## Response
+
+<ResponseField name="accepted" type="number" required>The number of events taken: every item of the batch.</ResponseField>
+
+A `202` means the batch is stored. A refusal has `error` and, for a body problem, `at`, which points into the batch, such as `/batch` or `/batch/2`. See [Errors](/api-reference/errors#event-routes).
+
+<RequestExample>
+```bash cURL
+curl https://in.maqetin.com/v1/batch \
+  -H 'Authorization: Bearer mq_live_…' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "batch": [
+    {
+      "type": "identify",
+      "userId": "user_123",
+      "traits": { "email": "ada@example.com", "plan": "pro" },
+      "channel": "rest"
+    },
+    {
+      "type": "track",
+      "userId": "user_123",
+      "event": "order.completed",
+      "properties": { "orderId": "ord_1002", "total": 12 },
+      "channel": "rest"
+    },
+    {
+      "type": "track",
+      "anonymousId": "anon_456",
+      "event": "plan.viewed",
+      "properties": { "path": "/pricing" },
+      "channel": "web"
+    }
+  ]
+}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 202
+{ "accepted": 3 }
+```
+
+```json 400
+{ "error": "invalid payload", "at": ["/batch"] }
+```
+
+```json 413
+{ "error": "event too large", "at": ["/batch/0"] }
+```
+</ResponseExample>

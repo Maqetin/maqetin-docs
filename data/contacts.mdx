@@ -1,0 +1,99 @@
+---
+title: "Contacts"
+description: "Find a contact in the console, read their activity, messages, journeys and traits, and export or delete them for a privacy request."
+---
+
+A contact is a person your app identified, shown in the console. Each contact is one [profile](/data/profiles). Open **Contacts** in the console to see them.
+
+## The contact list
+
+The **All contacts** tab lists the people your app identified, the most recently updated first, 50 a page. A contact appears once your app calls `identify` for the person; with no contacts yet, the list shows how to call it.
+
+| Column | What it shows |
+|---|---|
+| **Contact** | The name from `firstName` and `lastName`, else the email address, else the `userId`. The email address shows under a name |
+| **userId** | Your own id for the person |
+| **contactId** | The platform id Maqetin made |
+| **Updated** | When the profile last changed |
+| **Added** | The day the profile was made |
+
+The line at the top counts every contact in the workspace: exact up to 10,000, then "more than 10,000". **Find a contact** matches the start of an email address or a `userId`: `jane.d` finds `jane.doe@example.com`, and `doe` finds nothing.
+
+## A contact's profile
+
+Select a contact. The top of the profile shows:
+
+- their email address, phone and country, when your app sent them;
+- when they were last seen, their time zone, and each device with when it was last seen;
+- their `userId` and `contactId`;
+- whether email can reach them: the email opt-in **on** or **off**, or **Suppressed** with the reason and the date. A suppressed address also gets a banner, and gets no email at all, from a journey or from an API send. See [Suppressions](/messaging/suppressions).
+
+| Tab | What it shows |
+|---|---|
+| **Activity** | Events per day over the last 30 days, then the events, newest first, 25 a page, each with its name, properties, and the page and campaign it came from |
+| **Messages** | Every message sent to the person, newest first, 25 a page |
+| **Journeys** | Every journey the person entered, the newest entry first, up to 50 |
+| **Traits** | The traits your app sent with `identify`: the standard fields first, then your own, sorted. Under them, the email details (**Email**, the email opt-in, **Suppressed**) and the record (`contactId`, `userId`, **Added**, **Updated**) |
+
+On **Activity**, events from before identify carry their `anonymousId`. **Refresh** reads new events without reloading the console; **Newer events** and **Older events** move between pages.
+
+### Messages
+
+| Column | What it shows |
+|---|---|
+| **Message** | The subject and the template |
+| **Sent by** | **Journey** (with the step), **API send** or **Test send** |
+| **Status** | **Sent**, **Deferred**, **Delivered**, **Bounced**, **Complained** or **Failed** |
+| **Opened**, **Clicked** | How many times, leaving out opens and clicks that look like a mail scanner, and counting an event recorded twice once |
+| **Sent** | When it was sent |
+
+Select a message to see every event of it once, oldest first. Opens and clicks from a mail scanner show here, marked **Not counted**. Maqetin keeps a message's subject, status and events, not its body.
+
+### Journeys
+
+| Column | What it shows |
+|---|---|
+| **Journey** | Its name and id |
+| **State** | **Active**, **Waiting**, **Completed**, **Exited** or **Failed**. **Failed** means a step kept failing after its retries, so the person left the journey there. See [Journeys](/messaging/journeys) |
+| **Step** | The step the person is at, or ended at |
+| **Entered**, **Ended** | When they entered, and when they left, or **Still in it** |
+
+## Privacy requests
+
+Only the workspace owner can export or delete a contact; an admin or a member sees no **Export** or **Delete contact** button. See [Members and roles](/workspace/members-and-roles).
+
+### Export a contact
+
+Use an export to answer a person who asks for the data you hold about them.
+
+<Steps>
+  <Step title="Open the contact">
+    Find the person in **Contacts** and open their profile.
+  </Step>
+  <Step title="Export">
+    Select **Export**, then **Download JSON**. The console reads the export a page at a time and saves `contact-<contactId>.json` when the last page arrives; closing the dialog stops it.
+  </Step>
+</Steps>
+
+The file holds everything Maqetin stores about the contact: the profile (traits, email opt-in, devices, anonymous ids, last seen), every event with the ones from before identify, and every event of every message sent to them, with opens and clicks from mail scanners flagged `likelyBot`.
+
+### Delete a contact
+
+Use a delete to answer a person who asks you to erase their data. It erases the profile, every event (the ones from before identify too), every message event, and the person's place in every journey.
+
+<Steps>
+  <Step title="Open the contact">
+    Find the person in **Contacts** and open their profile.
+  </Step>
+  <Step title="Delete">
+    Select **Delete contact**, type the person's `userId` to confirm, then select **Delete contact** again.
+  </Step>
+</Steps>
+
+<Warning>
+  A delete cannot be undone. The person's email address stays on the suppression list if it is there, so an unsubscribe still holds.
+</Warning>
+
+## From your server
+
+With a secret key, the `contacts:read` scope lists, reads and exports contacts, and the `contacts:delete` scope erases them. See [Contacts API](/api-reference/contacts) and [API keys](/workspace/api-keys).

@@ -1,0 +1,81 @@
+---
+title: "Sending domains"
+description: "Add the domain your email is sent from, publish its DNS records, verify it and set the postal address of its footer."
+---
+
+A sending domain is the domain in the From address of your email, such as `mail.harbour-money.example`. Maqetin sends only from a domain you added and verified. You manage them in the console under **Settings**, **Sending**, **Sending domains**.
+
+```mermaid
+flowchart LR
+  A["Add domain"] --> D["Publish DNS records"]
+  D --> V["Verify records"]
+  V --> C["Link certificate active"]
+  C --> R["Ready to send"]
+```
+
+## Add a domain
+
+<Steps>
+  <Step title="Open Sending domains">
+    In **Settings**, under **Sending**, click **Sending domains**, then **Add domain**.
+  </Step>
+  <Step title="Enter the domain and the postal address">
+    **Domain** is the domain of your From address, with no `https://` and no path. **Postal address**, 5 to 300 characters, is printed in the footer of every email from this domain.
+  </Step>
+  <Step title="Publish the DNS records">
+    Add the four records the domain's page lists at your DNS provider, copying each **Name** and **Points to** value from the console.
+  </Step>
+  <Step title="Verify">
+    Click **Verify records**. Maqetin looks the records up and shows the state of each one.
+  </Step>
+</Steps>
+
+<Warning>
+  Set each CNAME to **DNS only** if your DNS provider can proxy records. A proxied record never verifies.
+</Warning>
+
+## The DNS records
+
+| Type | Name | What it is for |
+|---|---|---|
+| CNAME | `mq-<token>._domainkey.<domain>` | DKIM · required |
+| CNAME | `bounce.<domain>` | Return path for bounces and complaints · required |
+| CNAME | `link.<domain>` | Tracking links · required |
+| TXT | `_dmarc.<domain>` | DMARC · checked only |
+
+- **DKIM** lets Maqetin sign every email from your domain. Only the owner of the domain's DNS can publish it, so it also proves the domain is yours. The `<token>` part is made for your domain when you add it.
+- **Return path**: bounces and spam complaints come back here, and Maqetin suppresses the addresses that hard-bounce or complain. See [Deliverability](/messaging/deliverability).
+- **Tracking links**: the click links, the open pixel and the unsubscribe page of your emails, on your own domain.
+- **DMARC** is only checked, on the domain or, if it has none, its parent domain. The console suggests `v=DMARC1; p=none`. If you already have a DMARC policy, keep it.
+
+When the three required records verify, Maqetin requests a certificate for the tracking host, shown as **Link certificate**. The domain can send once it is active, usually within minutes.
+
+## Status
+
+| Status | Meaning |
+|---|---|
+| **Pending** | A required record does not verify yet, or the link certificate is not active yet. The domain cannot send. A record you have not added yet stays pending |
+| **Verified** | DKIM, return path and tracking verify, and the link certificate is active. The domain can send |
+| **Failed** | A record that had verified was missing in three checks in a row. Sending from the domain is paused |
+
+Maqetin checks every domain again every day; a check that gets no answer from DNS changes nothing. A failed domain verifies again once its records are back, at the next daily check or when you click **Verify records**.
+
+A domain sends for one workspace only. If another workspace has already verified it, it cannot verify in yours.
+
+## Change the postal address
+
+Edit it on the domain's page and click **Save address**. The next email from the domain carries the new address; the DNS records stay as they are.
+
+## Delete a domain
+
+**Delete domain** removes it. Sends that use the domain are refused from then on, and journeys that send from it cannot be published or resumed until you pick another domain. This cannot be undone: adding the domain again gives it a new DKIM record name, which you publish again.
+
+## Who can do what
+
+| Action | Who |
+|---|---|
+| Read and verify a domain | Any member |
+| Add a domain, change its postal address | The owner or an admin |
+| Delete a domain | The owner |
+
+A workspace can have at most 10 sending domains.

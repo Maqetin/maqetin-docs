@@ -1,0 +1,57 @@
+---
+title: "Sending approval"
+description: "Ask once, with four answers, before a workspace can send email. What waits, who asks, and what each state means."
+icon: "circle-check"
+---
+
+No email leaves a new workspace, a transactional one included, until Maqetin staff approve it by hand. You ask once, with four short answers. Meanwhile you can add contacts, send events, write templates and draft journeys.
+
+Until the workspace is approved:
+
+- A send with a secret key, from the [JavaScript SDK](/sdk/javascript#send-email-from-your-server) or the [API](/api-reference/send-message), answers `409` with the code `SENDING_NOT_APPROVED`.
+- A journey cannot be published. Publishing names the missing approval first.
+- A test send of a template is refused.
+
+Each send also needs a `from` address on a verified [sending domain](/messaging/sending-domains), which you can set up while you wait.
+
+```mermaid
+flowchart LR
+  A["Not requested"] -->|"Send request"| B["Waiting for staff<br/>(you can replace your answers)"]
+  B --> C["Approved"]
+  B --> D["Not approved"]
+  D -->|"Send new request"| B
+```
+
+## Ask for approval
+
+The owner or an admin files the request; a member sees only whether the workspace is approved. See [Members and roles](/workspace/members-and-roles).
+
+<Steps>
+  <Step title="Open the request">
+    On the **Get started** page, choose **Request approval** in the **Request sending approval** step, or open **Settings**, choose **Sending approval** under **Sending**, then **Request sending approval**.
+  </Step>
+  <Step title="Answer the four questions">
+    | Field | What to write |
+    |---|---|
+    | **Website** | Your company's site, starting with `https://` or `http://`. 200 characters at most |
+    | **What you will send** | The emails your journeys and your server will send. 1 to 500 characters |
+    | **Where your contacts come from** | How people gave you their address: sign-up in your app, checkout, a form. 1 to 500 characters |
+    | **Email you expect to send each month** | **Under 10,000**, **10,000 to 100,000**, **100,000 to 1 million** or **Over 1 million** |
+  </Step>
+  <Step title="Send it">
+    Choose **Send request**. Staff are told about it.
+  </Step>
+</Steps>
+
+A workspace has one request. The owner and the admins see its answers, whoever filed it.
+
+## The states
+
+The **Sending approval** and **Get started** pages show where the request stands.
+
+| State | What it means | What you can do |
+|---|---|---|
+| **Not requested** | Nobody has asked yet | File the request |
+| **Waiting for staff** | Staff are reviewing it. Nothing is sent | Choose **Change answers** on **Get started** or **Send new answers** on **Sending approval**, then **Replace answers**. The request keeps its first date, and staff are not alerted again |
+| **Not approved** | Staff turned it down. The reason shows to the owner and admins on the request page and is emailed to the owner | Change the answers and choose **Send new request**. It is filed afresh: dated now, the old reason cleared, staff told again |
+| **Approved** | Maqetin emails the owner. The workspace can send, as long as each `from` is on a verified sending domain | Nothing. The answers can no longer change |
