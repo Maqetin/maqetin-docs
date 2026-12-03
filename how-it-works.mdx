@@ -1,0 +1,57 @@
+---
+title: "How Maqetin fits together"
+description: "Events, contacts, segments, journeys, templates and messages: what each one is for and how they connect."
+---
+
+Maqetin turns what people do in your product into messages. Five things do the work, and each has one job.
+
+```mermaid
+flowchart LR
+  A["Your app"] -- "identify, track" --> C["Contacts and events"]
+  C -- "An event starts it" --> J["Journey"]
+  S["Segment"] -. "Optional entry filter" .-> J
+  J -- "Send email step" --> M["Message"]
+  V["Your server"] -- "API send" --> M
+```
+
+## The pieces
+
+| Piece | What it is | What it is for |
+|---|---|---|
+| **Event** | One thing a person did in your product, such as `kyc.started` | Starts a journey. A segment can ask whether a person did it. See [Events](/data/events) |
+| **Contact** | A person your app identified, with their traits | Who a journey messages. Their traits fill a template and feed a segment. See [Contacts](/data/contacts) and [Profiles](/data/profiles) |
+| **Segment** | A saved filter over your contacts, by traits and by events they did or did not send | Limits who can enter a journey. See [Segments](/data/segments) |
+| **Journey** | Starts on one event, waits, checks what the contact did since, and sends | Messages a person when they do, or stop doing, something. See [Journeys](/messaging/journeys) |
+| **Template** | The content of one message: for email, the subject, preheader and HTML | What a journey step or an API send puts in front of the person. See [Templates](/messaging/templates) |
+
+A **message** is one send of a template, on a channel, to a contact or, for an API send, to an address. The channel is `email`: see [Email](/messaging/email).
+
+## What a segment does
+
+A segment sends nothing. It answers one question, "is this contact in the filter?", and a journey asks it when its trigger event arrives, for the one contact who sent the event. A person who is not in the segment at that moment does not enter.
+
+A segment does not enrol people who acted before the journey existed either: a journey only takes events that arrive after its first publish.
+
+## Two ways to send
+
+| | Journey | API send |
+|---|---|---|
+| Starts when | A contact sends the trigger event | Your server calls `POST /v1/public/messages` |
+| Use it for | Mail that follows what a person does or stops doing | Mail a person needs whatever their opt-in: a receipt, a one-time code, a password reset |
+| Segments | An entry filter | Not used |
+| Email opt-in | Must be on | Ignored |
+
+Both paths use a template, and both never reach a suppressed address. [Email](/messaging/email) has the full comparison.
+
+## Before anything sends
+
+No email leaves a workspace until Maqetin approves it, and each email needs a verified sending domain. Draft journeys and write templates while you wait. See [Sending approval](/workspace/sending-approval) and [Sending domains](/messaging/sending-domains).
+
+<Columns cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Send your first event and your first email.
+  </Card>
+  <Card title="Remind people to finish their ID check" icon="route" href="/scenarios/finish-id-check">
+    Build a segment, a template and a journey end to end.
+  </Card>
+</Columns>

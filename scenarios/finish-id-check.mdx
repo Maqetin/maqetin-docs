@@ -1,0 +1,156 @@
+---
+title: "Remind people to finish their ID check"
+description: "Build a journey end to end: save a template and a segment, then email UK customers who start the ID check and stop."
+tag: "Email"
+---
+
+Harbour Money, a digital bank in London, asks every new customer to verify their identity. Some start the check and stop. In this scenario you email the UK customers among them a day later, and only if they have not finished.
+
+| Piece | In this scenario |
+|---|---|
+| Events | `kyc.started` and `kyc.completed`, sent by the Harbour Money app |
+| Template | The reminder email |
+| Segment | UK customers: the trait `country` is `GB` |
+| Journey | Starts on `kyc.started`, waits 24 hours, checks for `kyc.completed`, and sends the reminder if it is missing |
+
+```mermaid
+flowchart TD
+  T["Trigger: kyc.started, UK customers only"] --> W["Wait 24 hours"]
+  W --> C{"Sent kyc.completed?"}
+  C -- "Yes" --> X1["Exit"]
+  C -- "No" --> S["Send email: Finish verifying your identity"]
+  S --> X2["Exit"]
+```
+
+See [How Maqetin fits together](/how-it-works) for what each piece is for.
+
+## Before you start
+
+- Your workspace is approved to send. See [Sending approval](/workspace/sending-approval).
+- You have a verified sending domain. This scenario uses `mail.harbour-money.example`. See [Sending domains](/messaging/sending-domains).
+- Your app sends events with the JavaScript SDK, from your frontend, your backend or both. See the [Quickstart](/quickstart).
+
+## What your app sends
+
+Three calls, at three different moments: `identify` when the person signs in, `track` when they start the check, and `track` again when they finish it. The main entry of the [JavaScript SDK](/sdk/javascript), `@maqetin/sdk-js`, makes them with your public key, the same way in the browser and in Node.
+
+```ts
+import { MaqetinClient } from '@maqetin/sdk-js';
+
+const mq = new MaqetinClient({ publicKey: 'mq_live_…' });
+
+// When the person signs in
+mq.identify(
+  'u_42',
+  { email: 'ada@example.com', firstName: 'Ada', country: 'GB' },
+  { token: tokenFromYourServer },
+);
+
+// Later, when they start the ID check
+mq.track('kyc.started');
+
+// Later still, when they finish it
+mq.track('kyc.completed');
+```
+
+- `tokenFromYourServer` is an identity token your server signed for `u_42`. A workspace starts in `required` mode, where a call that names a person without one is refused with `401 token_required`. See [Identity verification](/data/identity-verification).
+- `track` goes on the person `identify` named last, and carries their token. Before `identify`, or after `reset()`, an event belongs to the anonymous visitor and starts no journey.
+- On a server, set `disableAutoCollection: true` when you create the client. Otherwise the SDK sends the server's own time zone, locale and device id as the person's. Name the person on each `track` with `{ userId: 'u_42' }`, and call `await mq.close()` before a Node process exits.
+
+### Identify early
+
+Whichever side sends them, identify the person well before `kyc.started`. The journey checks the segment when that event arrives, and a person whose profile does not hold `country` yet at that moment is not let in and is not tried again.
+
+## Build it
+
+<Steps>
+  <Step title="Write the template">
+    In the console, open **Content**, select **Create template**, and fill in the fields. **Save template**.
+
+    | Field | Value |
+    |---|---|
+    | **Name** | `ID check reminder` |
+    | **Subject** | `Finish verifying your identity` |
+    | **Preheader (optional)** | `It takes about two minutes.` |
+
+    The HTML field starts with an empty page. Replace all of it with:
+
+    ```html
+    <p>Hi {{default first_name "there"}},</p>
+    <p>You started verifying your identity but did not finish. It takes about two minutes.</p>
+    <p>Have your passport or UK driving licence ready.</p>
+    <p><a href="https://app.harbour-money.example/verify">Finish verifying</a></p>
+    ```
+
+    See [Templates](/messaging/templates).
+  </Step>
+  <Step title="Save the segment">
+    Open **Contacts**, then the **Segments** tab, and select **Create segment**. Name it `UK customers`. Select **Add rule**, then **Trait rule**, and pick `country`. The rule starts as **is set**: change it to **is**, and set the value to `GB`. Select **Save segment**.
+
+    The email names UK documents, so the segment keeps it from reaching anyone else. See [Segments](/data/segments).
+  </Step>
+  <Step title="Create the journey">
+    Open **Journeys**, select **Create journey**, and name it `ID check reminder`. A new journey opens in the builder with its Trigger already on the flow.
+  </Step>
+  <Step title="Add the steps">
+    Select a step, then **Add step**. The new step goes after the selected one, or in front of it when it is an **Exit**, and becomes the selected step. On a **Condition**, the first step you add takes **Yes** and the next takes **No**.
+
+    Add them in this order: **Wait**, **Condition**, **Exit** (this is the **Yes** branch). Select the Condition again and add **Send email** (the **No** branch), then **Exit** after it.
+  </Step>
+  <Step title="Fill in each step">
+    Select each step on the flow and set it.
+
+    | Step | Setting | Value |
+    |---|---|---|
+    | **Trigger** | Event | `kyc.started` |
+    | | **Who can enter** | `UK customers` |
+    | | **Entering again** | **Once per contact** |
+    | **Wait** | **Wait for**, **Unit** | `1`, minutes for now. You set `24`, hours after you test |
+    | **Condition** | **Check** | **The contact sent an event**, then `kyc.completed` |
+    | **Send email** | **Template** | `ID check reminder` |
+    | | **Sender name** | `Harbour Money` |
+    | | **Address** | `verify` |
+    | | **Sending domain** | `mail.harbour-money.example` |
+    | | **Send to** | **The contact in the journey** |
+
+    The event pickers list the names your app sent in the last 30 days. You can also type a name in full.
+  </Step>
+  <Step title="Publish">
+    Select **Publish journey**. Nothing runs until you publish. If a rule is broken, nothing is published and the builder lists each broken rule with its step. See the [publish rules](/messaging/journeys#publish-rules).
+
+    Publish when you are ready to test. Until you publish the 24-hour version, every UK customer who starts the check gets the reminder after one minute, and never gets the 24-hour one, because **Once per contact** counts across versions.
+  </Step>
+</Steps>
+
+## Try it
+
+A journey only takes events that arrive after its first publish, so test with people of your own, with the one-minute wait published.
+
+<Steps>
+  <Step title="Start the check and stop">
+    Identify a test person with your own email address and `country` set to `GB`. Wait a few seconds, then send `kyc.started` for them. A minute later, the reminder arrives.
+  </Step>
+  <Step title="Start the check and finish it">
+    Identify a second test person the same way, wait a few seconds, and send `kyc.started`. Wait about ten seconds, so the person has entered the journey, then send `kyc.completed` before the minute is up. This person gets no email. An event sent before the person entered does not count.
+  </Step>
+  <Step title="Put the wait back">
+    On the journey's page, select **Edit draft**. Select the **Wait** step, set **Wait for** to `24` and **Unit** to hours, and select **Publish journey** again. New entries use this version. People already in the journey finish the version they entered.
+  </Step>
+</Steps>
+
+Use a new `userId` for each run. The journey lets a contact in **Once per contact**, so a second `kyc.started` for the same person starts nothing.
+
+## Check that it worked
+
+- On the journey's page, **Where people are** counts contacts by state and step: **Waiting** during the wait, **Completed** after an Exit. See [Analytics](/messaging/analytics).
+- On the contact's page, the **Journeys** tab shows where they are or ended, and the **Messages** tab shows the email with its status.
+- No email? A refused send does not stop the journey: the contact moves on and the **Messages** tab lists the message as **Failed**. Open it to see **Refused because**; common reasons are `suppressed` and `opted_out`. Journey email needs the contact's email opt-in on. See [Email](/messaging/email).
+
+<Columns cols={2}>
+  <Card title="Journeys" icon="route" href="/messaging/journeys">
+    Every step, setting, limit and rule.
+  </Card>
+  <Card title="Segments" icon="users" href="/data/segments">
+    Event rules, trait rules and counts.
+  </Card>
+</Columns>

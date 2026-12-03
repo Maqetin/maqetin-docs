@@ -13,6 +13,11 @@
   color: var(--on-signal);
 }
 
+#navigation-items a[aria-current="page"] .nav-tag-pill-text {
+  background: rgb(23 23 26 / 0.12);
+  color: var(--on-signal);
+}
+
 #navbar a.nav-tabs-item[data-active="true"] > div.absolute {
   height: 3px;
   background: var(--signal);
