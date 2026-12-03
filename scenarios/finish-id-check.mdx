@@ -76,7 +76,7 @@ mq.track({ userId: 'u_42', event: 'kyc.completed' });
 
 - In the browser, `tokenFromYourServer` is an identity token your server signed for `u_42`. A workspace starts in `required` mode, where a call that names a person without one is refused with `401 token_required`. See [Identity verification](/data/identity-verification).
 - In the browser, `track` goes on the person `identify` named last, and carries their token. Before `identify`, or after `reset()`, an event belongs to the anonymous visitor and starts no journey.
-- On your server, the server entry, `@maqetin/sdk-js/server`, names the person on every call with `userId` and needs no identity token: Maqetin trusts a secret key. One client serves every person. It needs `@maqetin/sdk-js` 0.4.0 or later. {/* TODO: confirm the version number when the release is on npm */}
+- On your server, the server entry, `@maqetin/sdk-js/server`, names the person on every call with `userId` and needs no identity token: Maqetin trusts a secret key. One client serves every person. It needs `@maqetin/sdk-js` 0.4.0 or later.
 - On your server, `identify` and `track` queue the event and send it within 5 seconds. Call `await mq.shutdown()` before the process exits. In a serverless function, call `await mq.flush()` before the handler returns. See [Send events from your server](/sdk/javascript#send-events-from-your-server).
 
 ### Identify early
