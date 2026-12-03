@@ -4,7 +4,7 @@ description: "Install @maqetin/sdk-js, send events from the browser or Node with
 icon: "code"
 ---
 
-One package sends events in from the browser or Node, and sends transactional email from your server. This page describes version 0.2.0 and the identity-token options that come after it; the source and every release are on [GitHub](https://github.com/Maqetin/maqetin-js).
+One package sends events in from the browser or Node, and sends transactional email from your server. This page describes version 0.3.0; the source and every release are on [GitHub](https://github.com/Maqetin/maqetin-js).
 
 | Entry | Runs in | Key | What it does |
 |---|---|---|---|
@@ -79,7 +79,7 @@ mq.identify('u_42', { email: 'ada@example.com' }, { token: tokenFromYourServer }
 mq.track('checkout.completed', { total: 12.5 }); // sent with the token
 ```
 
-The token options need a version of `@maqetin/sdk-js` newer than 0.2.0.
+The token options need `@maqetin/sdk-js` 0.3.0 or later.
 
 - The SDK sends the token in the `Maqetin-Identity-Token` header with each batch that names its person, never in the events. A batch holds one person's calls, or anonymous calls only.
 - It keeps the token in memory only. After a page load it has the person but no token, so it asks `onIdentityTokenExpiring` before it sends that person's calls.
@@ -157,7 +157,7 @@ The SDK refuses a call alone, and reports it to `onError`, when it holds a value
 |---|---|---|
 | `401` | No active key: mistyped, deleted, revoked, or a proxy that drops `Authorization` | Drops the batch and reports it. Check that the public key is right and active |
 | `401` with `token_expired`, `invalid_signature`, `sub_mismatch`, `no_matching_key` or `exp_required` | The person's identity token was refused | Keeps the batch and asks for a new token; with no `onIdentityTokenExpiring`, drops it and reports it |
-| `401` with `token_required` | The workspace requires an identity token for calls that name a person, and the call had none | Drops the batch and reports it. Give the SDK a token. See [Identity verification](/data/identity-verification) |
+| `401` with `token_required` | The workspace requires an identity token for calls that name a person, and the call had none | Drops the batch and reports it with the kind `identity`, unless a token for that person was set meanwhile: then it sends the batch again with it. Give the SDK a token. See [Identity verification](/data/identity-verification) |
 | `400` | A call the gateway does not accept; `at` says where | Drops the batch and reports it |
 | `413` | One event or the whole body is too large | Drops the batch and reports it |
 | `429` | Rate limited | Retries with backoff, waiting for `Retry-After` up to `retryMaxMs`; after `maxRetries` drops and reports it |

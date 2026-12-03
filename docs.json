@@ -36,7 +36,14 @@
             "group": "Get started",
             "pages": [
               "index",
-              "quickstart"
+              "quickstart",
+              "how-it-works"
+            ]
+          },
+          {
+            "group": "Scenarios",
+            "pages": [
+              "scenarios/finish-id-check"
             ]
           },
           {
