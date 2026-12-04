@@ -3,7 +3,7 @@ title: "Consent"
 description: "Why the JavaScript SDK waits for the visitor's consent, how your consent tool passes the answer, and what Maqetin keeps of it."
 ---
 
-From version 0.5.0, the JavaScript SDK on a web page collects nothing until the visitor consents. This page explains the idea, the flow and what you wire. The exact calls are in [Consent](/sdk/javascript#consent) in the SDK reference, and every read and write on the device is in [Privacy and device storage](/sdk/javascript-privacy).
+From version 0.5.0, the JavaScript SDK collects nothing until the visitor consents. This holds on a web page and in a Node process that uses the main entry, `@maqetin/sdk-js`. This page explains the idea, the flow and what you wire. The exact calls are in [Consent](/sdk/javascript#consent) in the SDK reference, and every read and write on the device is in [Privacy and device storage](/sdk/javascript-privacy).
 
 ## Why the SDK asks first
 
@@ -114,9 +114,9 @@ Two things follow from how the records are made:
 - A no to `analytics` sends nothing, so Maqetin holds no record of it. Your consent tool is the record of a refusal.
 - An answer passed only as the `consent` start option has no time, so Maqetin keeps no record of it. Call `setConsent` when the visitor answers.
 
-**Touches.** Each touch, the ad click or campaign that brought a visitor, keeps the consent snapshot of the event that carried it. See [Ad clicks](/data/ad-clicks).
+**Touches.** Each touchpoint, the ad click or campaign that brought a visitor, keeps the consent snapshot of the event that carried it. See [Ad clicks](/data/ad-clicks).
 
-**Deletion.** When you delete a contact, Maqetin also erases their consent records and touches, found by their user id and the anonymous ids linked to them. See [Delete a contact](/data/contacts#delete-a-contact).
+**Deletion.** When you delete a contact, Maqetin also erases their consent records and touchpoints, found by their user id and the anonymous ids linked to them. See [Delete a contact](/data/contacts#delete-a-contact).
 
 ## Global Privacy Control
 
@@ -132,7 +132,7 @@ The flag is not stored. Pass it every time the client starts. Turning it on late
 
 ## Upgrade from 0.4
 
-Before 0.5.0, the SDK collected as soon as it started. From 0.5.0 it starts in `required` mode. If you upgrade and change nothing else, the SDK sends nothing: no events and no page views reach Maqetin from the browser, so no journey starts on them.
+Before 0.5.0, the SDK collected as soon as it started. From 0.5.0 it starts in `required` mode. If you upgrade and change nothing else, the main entry sends nothing, on a web page and in Node: no events and no page views reach Maqetin from it, so no journey starts on them.
 
 - Wire your consent tool as shown above before you ship the upgrade.
 - Ids that 0.4 kept stay on the device until the visitor answers. A no deletes them.

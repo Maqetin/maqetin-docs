@@ -6,7 +6,7 @@ description: "How Maqetin keeps the ad click and campaign that brought a visitor
 
 You pay for ads. A visitor clicks one, lands on your site, looks around and leaves. Four days later they come back and sign up. You want to know which ad or campaign brought them. Their sign-up event cannot tell you on its own: by then, the address of the page no longer says where they came from.
 
-Maqetin keeps that answer for you, from version 0.5.0 of the JavaScript SDK. This page explains how. The exact calls are in [First-party cookie helper](/sdk/javascript#first-party-cookie-helper) and [Privacy and device storage](/sdk/javascript-privacy).
+From version 0.5.0 of the JavaScript SDK, Maqetin keeps the ad click and campaign that brought a visitor, and links them to the person when they sign up. This page explains how, and what you can see of it today. The exact calls are in [First-party cookie helper](/sdk/javascript#first-party-cookie-helper) and [Privacy and device storage](/sdk/javascript-privacy).
 
 ## What an ad click carries
 
@@ -19,9 +19,9 @@ When a person clicks an ad, the address of your landing page carries two kinds o
 https://brand.example/pricing?utm_source=search&utm_campaign=spring&gclid=Cj0KCQ…
 ```
 
-Maqetin calls the click ids and UTM parameters of one landing a **touch**.
+Maqetin calls the click ids and UTM parameters of one landing a **touchpoint**.
 
-## How the touch reaches the person
+## How the touchpoint reaches the person
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
   B --> C["Your server, with the cookie helper, or the web SDK reads them"]
   C --> D["The click ids stay on the visitor's device for up to 90 days, in first-party cookies and storage"]
   D --> E["The visitor's next event carries the click ids, once"]
-  E --> F["Maqetin records a touch for the anonymous visitor"]
+  E --> F["Maqetin records a touchpoint for the anonymous visitor"]
   F --> G["identify links the visitor to your user"]
   G --> H["The profile keeps its first and last touch"]
 ```
@@ -37,11 +37,19 @@ flowchart TD
 1. **Capture.** On the landing page, the click ids and UTM parameters are read from the address. Your server reads them when it answers the request, with the cookie helper. The web SDK reads them when the page loads.
 2. **Keep.** The click ids and the time of the click stay on the visitor's device: in the `mq_tp` cookie, and in the browser's storage. They last 90 days from the click; after that the SDK ignores and deletes them. A later ad click with other click ids replaces them. UTM parameters are not kept: they are read from the address of each page.
 3. **Send once.** The first event after the click carries the click ids and the time of the click, whichever page it comes from. Later events do not carry them again. A reload of the landing page is the same click, not a new one.
-4. **Record.** Every `track` event, page views included, that carries click ids or UTM parameters becomes a touch in Maqetin: its UTM parameters, its click ids, when it was captured, and the consent snapshot of the event. Maqetin keeps the click ids in the touch only. It removes them from the event it stores, so a contact's **Activity** tab shows an event's campaign without its click ids.
-5. **Link.** Before sign-up, the touch belongs to the visitor's anonymous id. When your app calls `identify` with that anonymous id, Maqetin finds the touches of the user and of their anonymous ids. The web SDK sends the anonymous id with `identify` for you. From your server, pass it yourself (see [Set it up](#set-it-up)).
-6. **First and last touch.** The profile keeps a link to its earliest touch and its latest one. A newer touch moves the last touch; only an earlier one moves the first.
+4. **Record.** Every `track` event, page views included, that carries click ids or UTM parameters becomes a touchpoint in Maqetin: its UTM parameters, its click ids, when it was captured, and the consent snapshot of the event. Maqetin keeps the click ids in the touchpoint only. It removes them from the event it stores, so a contact's **Activity** tab shows an event's campaign without its click ids.
+5. **Link.** Before sign-up, the touchpoint belongs to the visitor's anonymous id. When your app calls `identify` with that anonymous id, Maqetin finds the touchpoints of the user and of their anonymous ids. The web SDK sends the anonymous id with `identify` for you. From your server, pass it yourself (see [Set it up](#set-it-up)).
+6. **First and last touch.** The profile keeps a link to its earliest touchpoint and its latest one. A newer touchpoint moves the last touch; only an earlier one moves the first.
 
-Maqetin deletes each touch 90 days after it was captured, a profile's first and last touch too. Neither the console nor the API shows touches. When you delete a contact, Maqetin erases their touches with the rest of their data ([Delete a contact](/data/contacts#delete-a-contact)).
+Maqetin deletes each touchpoint 90 days after it was captured, a profile's first and last touch too. When you delete a contact, Maqetin erases their touchpoints with the rest of their data ([Delete a contact](/data/contacts#delete-a-contact)).
+
+## What you can see today
+
+| What | Where |
+|---|---|
+| The UTM campaign of each event | Under the event on a contact's **Activity** tab. See [Contacts](/data/contacts) |
+| The click ids and campaign of a landing request | In what `touchpoints.fromRequest` returns to your own server, with or without consent |
+| Touchpoints, and a profile's first and last touch | Kept by Maqetin, but not shown in the console or the API |
 
 ## Why your own server should set the cookies
 
@@ -67,10 +75,10 @@ See [Consent](/data/consent) for how your page passes the answer.
 
 What is lost:
 
-- **Without ad storage consent**, no click id is read or kept. Events on the landing page still carry its UTM parameters, so Maqetin still records a touch with the campaign, without the click.
+- **Without ad storage consent**, no click id is read or kept. Events on the landing page still carry its UTM parameters, so Maqetin still records a touchpoint with the campaign, without the click.
 - **A no to ad storage** deletes the kept click ids, the `mq_tp` cookie and the `_fbc` click cookie.
 - **A no to `analytics`** deletes the click ids and the anonymous id with everything else. The next yes starts a new anonymous id, with no click ids kept.
-- **If a browser removes a click id** from the address before your page loads, there is nothing to capture. The UTM parameters that remain still make a touch.
+- **If a browser removes a click id** from the address before your page loads, there is nothing to capture. The UTM parameters that remain still make a touchpoint.
 
 ## The parameters Maqetin reads
 
@@ -98,7 +106,7 @@ UTM parameters, kept on the event's `campaign` under the names in brackets:
         The SDK reads no click id with `disableAutoCollection: true`.
       </Step>
       <Step title="Identify the person when they sign up">
-        Call `identify` in the browser where the visitor signs up or signs in. The SDK sends their anonymous id with it, and Maqetin links their touches.
+        Call `identify` in the browser where the visitor signs up or signs in. The SDK sends their anonymous id with it, and Maqetin links their touchpoints.
       </Step>
     </Steps>
 
@@ -123,7 +131,7 @@ UTM parameters, kept on the event's `campaign` under the names in brackets:
         The web SDK sends a page view when it starts. With the helper's `send: true` too, the landing is recorded twice. Use `send: true` only on pages without the web SDK.
       </Step>
       <Step title="Pass the anonymous id when your server identifies">
-        If your server calls `identify` at sign-up, pass the visitor's `mq_aid` cookie as `anonymousId`. Without it, Maqetin cannot link the visitor's touches to the person.
+        If your server calls `identify` at sign-up, pass the visitor's `mq_aid` cookie as `anonymousId`. Without it, Maqetin cannot link the visitor's touchpoints to the person.
 
         ```ts
         // readCookie stands for your framework's way to read a request cookie
@@ -136,6 +144,5 @@ UTM parameters, kept on the event's `campaign` under the names in brackets:
 
 ## What Maqetin does not do
 
-- Maqetin does not send conversions or click ids to ad platforms. It keeps the touch on the profile.
+- Maqetin does not send conversions or click ids to ad platforms. It keeps the touchpoints, and the profile's first and last touch, for 90 days.
 - When the address carries an `fbclid`, the cookie helper also writes `_fbc`, a click cookie some ad platforms read, for their own scripts and for conversion uploads you run yourself. Maqetin does not read it.
-- The console and the API do not show touches.
