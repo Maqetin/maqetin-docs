@@ -70,12 +70,12 @@ The client also listens for `pagehide`, `visibilitychange` and `popstate`, and w
 
 ## Cookies the server helper sets
 
-Since 0.5.0, the server entry's [first-party cookie helper](/sdk/javascript#first-party-cookie-helper), `touchpoints.fromRequest`, answers `Set-Cookie` values for your server to send with its response. Your server sets them on your own domain; the SDK writes nothing on the device itself. The helper answers none unless you pass `consent: { adStorage: 'granted' }`, or `jurisdiction: 'opt-out'` for a visitor who has not denied. `adStorage: 'denied'` always wins.
+Since 0.5.0, the server entry's [first-party cookie helper](/sdk/javascript#first-party-cookie-helper), `touchpoints.fromRequest`, answers `Set-Cookie` values for your server to send with its response. Your server sets them on your own domain; the SDK writes nothing on the device itself. Each cookie needs its own purpose: `mq_aid` needs `analytics`, and `mq_tp` and `_fbc` need `adStorage`. A purpose is allowed when it is `granted`, or with `jurisdiction: 'opt-out'` for a visitor who has not denied it; `denied` always wins. If you pass no `analytics`, or run 0.5.0, `mq_aid` follows `adStorage`. Separate purposes need 0.5.1 or later.
 
-| Cookie | What it holds | Lifetime |
-|---|---|---|
-| `mq_aid` | The visitor's anonymous id | 395 days |
-| `mq_tp` | The latest ad click ids of the landing address and when they were captured | 90 days from the capture |
-| `_fbc` | A click cookie for the ad platforms' own scripts and for conversion uploads, made from the `fbclid` of the landing address | 90 days |
+| Cookie | What it holds | Lifetime | Needs |
+|---|---|---|---|
+| `mq_aid` | The visitor's anonymous id | 395 days | `analytics` |
+| `mq_tp` | The latest ad click ids of the landing address and when they were captured | 90 days from the capture | `adStorage` |
+| `_fbc` | A click cookie for the ad platforms' own scripts and for conversion uploads, made from the `fbclid` of the landing address | 90 days | `adStorage` |
 
 Each is `Path=/; SameSite=Lax; Secure`, with `Domain` when you give one. None is `HttpOnly`, because the web client reads `mq_aid` and `mq_tp`. All are `Secure`, so a page served over plain `http:` (other than `localhost`) can neither read nor delete them. The web client never rewrites a cookie that already holds the same value, so the cookies keep the life your server gave them. Give the client's `cookieDomain` the same value as the helper's `domain`, so both write the cookies in one scope. Name them in your cookie notice.
