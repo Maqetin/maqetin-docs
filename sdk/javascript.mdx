@@ -307,11 +307,18 @@ Why on your server: some browsers cut a cookie a script writes to 24 hours on a 
 
 The web client reads `mq_aid` and `mq_tp` and never rewrites a cookie that already holds the same value, so the cookies keep the life your server gave them.
 
-**Consent.** The helper writes nothing unless you pass `consent: { adStorage: 'granted' }`, or `jurisdiction: 'opt-out'` for a visitor who has not denied. `adStorage: 'denied'` always wins. Otherwise `setCookies` is empty, `anonymousId` is absent and nothing is sent. The click ids and the campaign of the address are still returned: reading the request address stores nothing on the device.
+**Consent.** Each cookie needs its own purpose. `mq_aid`, and so `anonymousId` and `send`, needs `analytics`. `mq_tp` and `_fbc` need `adStorage`. A purpose is allowed when it is `granted`, or with `jurisdiction: 'opt-out'` for a visitor who has not denied it. `denied` always wins.
+
+- If you leave `analytics` out, `mq_aid` and `send` follow `adStorage`. Pass `analytics` whenever your consent tool asks for it apart from advertising.
+- A visitor who denies analytics but allows ads keeps the click ids in `mq_tp`, with no anonymous id, and nothing is sent.
+- With analytics but not ad storage, `send` sends the UTM parameters without the click ids.
+- With neither, `setCookies` is empty and `anonymousId` is absent.
+
+The click ids and the campaign of the address are always returned: reading the request address stores nothing on the device.
 
 ```ts
 const { anonymousId, clickIds, campaign, setCookies } = mq.touchpoints.fromRequest(request, {
-  consent: { adStorage: 'granted' }, // or jurisdiction: 'opt-out'
+  consent: { analytics: 'granted', adStorage: 'granted' }, // or jurisdiction: 'opt-out'
   domain: 'example.com', // share the cookies across subdomains; default: this host only
   send: true, // also queue the visit as a `page.viewed`
 });
@@ -321,23 +328,24 @@ const { anonymousId, clickIds, campaign, setCookies } = mq.touchpoints.fromReque
 
 | Option | Type | Default | What it does |
 |---|---|---|---|
-| `consent.adStorage` | `'granted' \| 'denied' \| 'unset'` | None | The visitor's choice for ad storage. Cookies are written when it is `granted`, or in an opt-out jurisdiction unless it is `denied` |
-| `jurisdiction` | `'opt-in' \| 'opt-out'` | `'opt-in'` | `opt-out`: cookies are written until the visitor denies |
+| `consent.analytics` | `'granted' \| 'denied' \| 'unset'` | Follows `adStorage` | The visitor's choice for analytics. `mq_aid` is written, and `send` sends, when it is `granted`, or in an opt-out jurisdiction unless it is `denied` |
+| `consent.adStorage` | `'granted' \| 'denied' \| 'unset'` | None | The visitor's choice for ad storage. `mq_tp` and `_fbc` are written when it is `granted`, or in an opt-out jurisdiction unless it is `denied` |
+| `jurisdiction` | `'opt-in' \| 'opt-out'` | `'opt-in'` | `opt-out`: each cookie is written until the visitor denies its purpose |
 | `domain` | `string` | This host only | The registrable domain, such as `example.com`, to share the cookies across subdomains. Give the web client the same value as `cookieDomain`, so both write the cookies in one scope |
-| `send` | `boolean` | `false` | Also queues a `page.viewed` for `anonymousId`, only when cookies may be written. It holds the page's `url`, `path` and `referrer` without the query string or the fragment, the `User-Agent`, and the campaign with its click ids. It goes with the rest of the queue, so call `flush()` in a serverless handler as usual |
+| `send` | `boolean` | `false` | Also queues a `page.viewed` for `anonymousId`, so only with analytics consent. It holds the page's `url`, `path` and `referrer` without the query string or the fragment, the `User-Agent`, and the campaign, with its click ids only under ad storage consent. It goes with the rest of the queue, so call `flush()` in a serverless handler as usual |
 
 | Field | What it holds |
 |---|---|
-| `anonymousId` | The visitor's `mq_aid`, kept or new. Absent when cookies may not be written |
+| `anonymousId` | The visitor's `mq_aid`, kept or new. Absent without analytics consent |
 | `clickIds` | The click ids of the request address, returned without consent too |
 | `campaign` | The UTM parameters of the request address, with its click ids |
 | `setCookies` | The `Set-Cookie` header values to send with your response, one header each. Empty when nothing is written |
 
 | Cookie | Value | Lifetime | Attributes | Written when |
 |---|---|---|---|---|
-| `mq_aid` | The visitor's anonymous id | 395 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | It is absent or not valid |
-| `mq_tp` | The latest click ids and when they were captured, `gclid=…&t=<ms>` | 90 days from the capture | `Path=/; SameSite=Lax; Secure`, `Domain` when given | The address carries click ids. When `mq_tp` already holds the same click ids from the last 90 days, it is written again with its original capture time and the rest of its life, so a cookie a script wrote becomes one your server set |
-| `_fbc` | A click cookie some ad platforms read, `fb.<subdomain index>.<time ms>.<fbclid>` | 90 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | The address carries an `fbclid`, and `_fbc` is absent or holds another one |
+| `mq_aid` | The visitor's anonymous id | 395 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | Analytics is allowed, and it is absent or not valid |
+| `mq_tp` | The latest click ids and when they were captured, `gclid=…&t=<ms>` | 90 days from the capture | `Path=/; SameSite=Lax; Secure`, `Domain` when given | Ad storage is allowed and the address carries click ids. When `mq_tp` already holds the same click ids from the last 90 days, it is written again with its original capture time and the rest of its life, so a cookie a script wrote becomes one your server set |
+| `_fbc` | A click cookie some ad platforms read, `fb.<subdomain index>.<time ms>.<fbclid>` | 90 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | Ad storage is allowed, the address carries an `fbclid`, and `_fbc` is absent or holds another one |
 
 None is `HttpOnly`, because the web client reads `mq_aid` and `mq_tp`. All three are `Secure`, so a page served over plain `http:` (other than `localhost`) can neither read nor delete them. `_fbc` is for the ad platforms' own scripts and for conversion uploads. A `mq_aid` your server set wins over `localStorage` and the web client never rewrites it. A `mq_tp` your server set is used on a page without click ids.
 
@@ -349,9 +357,10 @@ import { MaqetinServer } from '@maqetin/sdk-js/server';
 const mq = new MaqetinServer({ secretKey: process.env.MAQETIN_SECRET_KEY });
 
 export function touchpointHeaders(request: Request): Headers {
-  // hasAdConsent is yours: it reads the visitor's answer from your consent tool
-  const adStorage = hasAdConsent(request) ? 'granted' : 'denied';
-  const { setCookies } = mq.touchpoints.fromRequest(request, { consent: { adStorage } });
+  // analyticsChoice and adChoice are yours: they read the visitor's answers from your consent tool
+  const { setCookies } = mq.touchpoints.fromRequest(request, {
+    consent: { analytics: analyticsChoice(request), adStorage: adChoice(request) },
+  });
   const headers = new Headers();
   for (const value of setCookies) headers.append('Set-Cookie', value);
   return headers;

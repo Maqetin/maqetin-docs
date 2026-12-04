@@ -128,21 +128,25 @@ curl 'https://api.maqetin.com/v1/public/contacts?userId=user_123' \
 
 ## Export a contact
 
-`GET /v1/public/contacts/{contactId}/export` returns everything stored about the person, `profile`, `events` and `messages`, a page at a time. Use it to answer a person who asks for their data.
+`GET /v1/public/contacts/{contactId}/export` returns everything stored about the person, `profile`, `events`, `messages`, `touchpoints` and `consents`, a page at a time. Use it to answer a person who asks for their data.
 
 <ParamField path="contactId" type="string" required>The platform id.</ParamField>
 <ParamField query="eventsCursor" type="string">The `events.nextCursor` of the reply before.</ParamField>
 <ParamField query="messagesCursor" type="string">The `messages.nextCursor` of the reply before.</ParamField>
+<ParamField query="touchpointsCursor" type="string">The `touchpoints.nextCursor` of the reply before.</ParamField>
+<ParamField query="consentsCursor" type="string">The `consents.nextCursor` of the reply before.</ParamField>
 
-The first call has no cursor and starts both sections. A section is complete when its `nextCursor` is `null`. Send `eventsCursor` and `messagesCursor` only for the sections that are not complete: a section you send no cursor for comes back empty.
+The first call has no cursor and starts every section. A section is complete when its `nextCursor` is `null`. Send the cursors only for the sections that are not complete: a section you send no cursor for comes back empty.
 
-<ResponseField name="data.profile" type="object" required>In every reply: `id`, `userId`, `email`, `anonymousIds`, `emailOptIn`, `traits`, `devices`, `lastSeenAt`, `createdAt` and `updatedAt`.</ResponseField>
+<ResponseField name="data.profile" type="object" required>In every reply: `id`, `userId`, `email`, `anonymousIds`, `emailOptIn`, `traits`, `devices`, `lastSeenAt`, `createdAt`, `updatedAt`, `firstTouch` and `lastTouch`. A touch is `null`, or `capturedAt`, `utm` (`source`, `medium`, `name`, `term`, `content`), `clickIdNames` (the names of its click ids, never their values) and `touchpointId`, which is `null` once the touchpoint is deleted after its 90 days. See [Ad clicks](/data/ad-clicks).</ResponseField>
 <ResponseField name="data.events" type="object" required>`items` and `nextCursor`. Each event has `eventId`, `event`, `timestamp`, `receivedAt`, `userId`, `anonymousId`, `channel`, `properties` and `context`.</ResponseField>
 <ResponseField name="data.messages" type="object" required>`items` and `nextCursor`. Each item is one event of a message sent to the person, with its `messageId`, `eventType`, `timestamp`, `templateId` and `likelyBot`. A click or an open by a security scanner is here, flagged `likelyBot`.</ResponseField>
+<ResponseField name="data.touchpoints" type="object" required>`items` and `nextCursor`, newest first. Each touchpoint has `id`, `eventId`, `userId`, `anonymousId`, `deviceId`, `utm`, `clickIds`, `capturedAt`, `consent` (the consent snapshot of its event, or `null`), `trusted` and `expiresAt`.</ResponseField>
+<ResponseField name="data.consents" type="object" required>`items` and `nextCursor`, newest first. Each consent record has `id`, `subject`, `userId`, `anonymousId`, `at`, `consent`, `textVersion`, `source` (`sdk` or `api`) and `expiresAt`. See [Consent](/data/consent#what-maqetin-keeps).</ResponseField>
 
 ## Delete a contact
 
-`DELETE /v1/public/contacts/{contactId}` erases the person: their profile, their events, the events of their messages and their place in every journey. It needs the `contacts:delete` scope.
+`DELETE /v1/public/contacts/{contactId}` erases the person: their profile, their events, the events of their messages, their place in every journey, and their touchpoints and consent records. It needs the `contacts:delete` scope.
 
 <ParamField path="contactId" type="string" required>The platform id.</ParamField>
 <ResponseField name="data.deleted" type="boolean" required>`true`. A repeat answers `404`.</ResponseField>
