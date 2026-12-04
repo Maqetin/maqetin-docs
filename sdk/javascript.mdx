@@ -313,6 +313,7 @@ The web client reads `mq_aid` and `mq_tp` and never rewrites a cookie that alrea
 - A visitor who denies analytics but allows ads keeps the click ids in `mq_tp`, with no anonymous id, and nothing is sent.
 - With analytics but not ad storage, `send` sends the UTM parameters without the click ids.
 - With neither, `setCookies` is empty and `anonymousId` is absent.
+- A value other than `granted`, `denied` or `unset`, such as `false` or `null`, counts as `denied`.
 
 The click ids and the campaign of the address are always returned: reading the request address stores nothing on the device.
 
