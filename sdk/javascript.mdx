@@ -317,7 +317,7 @@ const { anonymousId, clickIds, campaign, setCookies } = mq.touchpoints.fromReque
 | `mq_tp` | The latest click ids and when they were captured, `gclid=…&t=<ms>` | 90 days from the capture | `Path=/; SameSite=Lax; Secure`, `Domain` when given | The address carries click ids. When `mq_tp` already holds the same click ids from the last 90 days, it is written again with its original capture time and the rest of its life, so a cookie a script wrote becomes one your server set |
 | `_fbc` | A click cookie some ad platforms read, `fb.<subdomain index>.<time ms>.<fbclid>` | 90 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | The address carries an `fbclid`, and `_fbc` is absent or holds another one |
 
-None is `HttpOnly`, because the web client reads `mq_aid` and `mq_tp`. All three are `Secure`, so a page served over plain `http:` can neither read nor delete them. `_fbc` is for the ad platforms' own scripts and for conversion uploads. A `mq_aid` your server set wins over `localStorage` and the web client never rewrites it. A `mq_tp` your server set is used on a page without click ids.
+None is `HttpOnly`, because the web client reads `mq_aid` and `mq_tp`. All three are `Secure`, so a page served over plain `http:` (other than `localhost`) can neither read nor delete them. `_fbc` is for the ad platforms' own scripts and for conversion uploads. A `mq_aid` your server set wins over `localStorage` and the web client never rewrites it. A `mq_tp` your server set is used on a page without click ids.
 
 Run the helper on page navigations only, not on assets or API routes. This function takes a Web `Request` and returns the headers to add to your response; call it from your framework's middleware:
 
