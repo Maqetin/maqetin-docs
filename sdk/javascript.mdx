@@ -78,6 +78,8 @@ Both entries are ES modules. Node 22.12 or later runs them, and a CommonJS proje
 
 Consent needs `@maqetin/sdk-js` 0.5.0 or later. From that version it is on by default: a client that upgrades sends nothing until you call `setConsent`, or start it with `consentMode: 'optOut'`.
 
+For the idea behind it, the flow and a checklist, see [Consent](/data/consent).
+
 | Mode | What the client does |
 |---|---|
 | `required` (default) | Until `analytics` is granted, it stores no id, reads no cookie and no query string, and queues and sends nothing. Before consent it reads and writes only its own consent record, `maqetin.consent`. The deletions a denial makes also read the page's host and scheme |
@@ -297,7 +299,7 @@ In a serverless function, call `await mq.flush({ timeoutMs })` before the handle
 
 ### First-party cookie helper
 
-The cookie helper needs `@maqetin/sdk-js` 0.5.0 or later.
+The cookie helper needs `@maqetin/sdk-js` 0.5.0 or later. For the idea behind it, see [Ad clicks and where visitors came from](/data/ad-clicks).
 
 `mq.touchpoints.fromRequest(request, options)` runs on your server when a visitor lands. It reads the ad click ids (`gclid`, `fbclid`, `msclkid` and the others) and the UTM parameters of the request address, and the visitor's `mq_aid` cookie. It answers the `Set-Cookie` values that keep them on your own domain.
 

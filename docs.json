@@ -51,6 +51,8 @@
             "pages": [
               "data/events",
               "data/profiles",
+              "data/consent",
+              "data/ad-clicks",
               "data/contacts",
               "data/segments",
               "data/identity-verification"

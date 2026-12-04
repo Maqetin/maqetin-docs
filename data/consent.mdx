@@ -1,0 +1,153 @@
+---
+title: "Consent"
+description: "Why the JavaScript SDK waits for the visitor's consent, how your consent tool passes the answer, and what Maqetin keeps of it."
+---
+
+From version 0.5.0, the JavaScript SDK on a web page collects nothing until the visitor consents. This page explains the idea, the flow and what you wire. The exact calls are in [Consent](/sdk/javascript#consent) in the SDK reference, and every read and write on the device is in [Privacy and device storage](/sdk/javascript-privacy).
+
+## Why the SDK asks first
+
+To link a visitor's events before and after they sign in, the SDK keeps a random id on their device. In some regions, the law requires the visitor's consent before a site stores or reads an id on their device. So by default the SDK stores nothing, reads nothing and sends nothing until your page says the visitor agreed.
+
+Which rules apply to your visitors is your decision. Maqetin does not decide it for you, and the SDK does not guess it from the visitor's location.
+
+## Your consent tool asks, your page passes the answer
+
+Maqetin shows no consent banner. Your consent tool, the banner or consent platform your site already runs, asks the visitor. Your page then passes the answer to the SDK.
+
+```mermaid
+sequenceDiagram
+  participant V as Visitor
+  participant T as Your consent tool
+  participant P as Your page with the SDK
+  participant M as Maqetin
+  Note over P: Stores nothing, sends nothing
+  T->>V: Asks
+  V->>T: Answers
+  T->>P: Change callback
+  P->>P: setConsent keeps the answer on the device
+  P->>M: Events, each with the consent snapshot
+```
+
+The answer reaches the SDK in one of three ways:
+
+| When | How |
+|---|---|
+| The visitor answers, or changes their mind | Your consent tool's change callback calls `setConsent` |
+| The page loads and your consent tool already holds an answer | You pass it as the `consent` option when you create the client |
+| A later visit | The SDK reads the answer it kept on the device, in `maqetin.consent`, and collects at once without waiting for your consent tool |
+
+Wire the first two together:
+
+```ts
+import { MaqetinClient } from '@maqetin/sdk-js';
+
+// currentChoice and onConsentChange stand for your consent tool's own calls
+const toMaqetin = (choice) => ({
+  analytics: choice.analytics ? 'granted' : 'denied',
+  adStorage: choice.advertising ? 'granted' : 'denied',
+});
+
+const saved = currentChoice(); // nothing until the visitor has answered
+const mq = new MaqetinClient({
+  publicKey: 'mq_live_…',
+  ...(saved ? { consent: toMaqetin(saved) } : {}),
+});
+
+onConsentChange((choice) => {
+  mq.setConsent({ ...toMaqetin(choice), v: 3 }); // v: the version of your consent text
+});
+```
+
+- Pass every purpose in one `setConsent` call. A grant of `analytics` sends the view of the current page, and that view carries the ad click ids only if ad storage is already granted.
+- Call `setConsent` from the callback even if you also pass `consent` at start. Only `setConsent` stamps the answer with a time, and Maqetin keeps a record only of an answer that has one. See [What Maqetin keeps](#what-maqetin-keeps).
+- If you forget the wiring, the client sends nothing. It reports each call it refuses to `onError` with the kind `consent`, or writes one console warning when you pass no `onError`.
+
+## Choose a mode
+
+| Mode | What the SDK does | When to use it |
+|---|---|---|
+| `required` (default) | Collects nothing until `analytics` is granted | Where the law requires consent before you store or read an id on the visitor's device |
+| `optOut` | Collects at once, until `analytics` is denied. A purpose with no answer counts as allowed, ad storage too | Only where the law lets you collect until the visitor objects |
+
+You choose the mode each time you create the client, so a site that serves regions with different rules can pick it per visitor. Choosing `optOut` is a legal decision. Make it with whoever owns privacy at your company.
+
+## The five purposes
+
+Each purpose is `granted`, `denied` or `unset`. A purpose you leave out of a call keeps its value. `unset` counts as `denied` in `required` mode, and as allowed in `optOut` mode.
+
+| Purpose | What it unlocks |
+|---|---|
+| `analytics` | Everything. Without it, the SDK keeps no id and sends no event and no page view |
+| `adStorage` | Keeping the ad click ids of the landing address on the device, so you can tell which ad brought the visitor. Also the browser's brand and platform hints. See [Ad clicks](/data/ad-clicks) |
+| `adUserData`, `adPersonalization`, `push` | Nothing today. They travel with every event in the consent snapshot, and Maqetin records them, but no part of Maqetin acts on them |
+
+## What the visitor's browser holds
+
+| Moment | On the visitor's device | Sent to Maqetin |
+|---|---|---|
+| Before an answer, in `required` mode | Nothing of Maqetin's except the consent record, once there is one | Nothing |
+| After a yes to `analytics` | The consent record, an anonymous id in storage and in the `mq_aid` cookie, a device id, and your user id once you call `identify` | Events, each with the consent snapshot, starting with the view of the current page |
+| After a yes to ad storage too | Also the ad click ids of the landing address, in storage and in the `mq_tp` cookie, for up to 90 days | The click ids, once, on the first event after the click |
+| After a no to `analytics` | The consent record only. A no also deletes ids an older SDK version kept before it asked | Nothing |
+| After a yes, then a no | Queued events are dropped. The SDK forgets the person, and deletes the ids, the click ids and the `mq_aid` and `mq_tp` cookies. It keeps the consent record | Nothing more. The next yes starts a new anonymous id |
+| After a no to ad storage only | The click ids, the `mq_tp` cookie and the `_fbc` click cookie are deleted | Events go on, without click ids |
+
+A visitor who has not answered yet keeps the ids an older SDK version stored, until your consent tool answers. `wipeLocalData()` deletes everything the SDK keeps on the device, the consent record included.
+
+## What Maqetin keeps
+
+**The snapshot.** Every event carries the consent as it stood when the event was made: the five purposes, the Global Privacy Control signal, whether the site is child-directed, the version of your consent text `v`, and the time of the last `setConsent`. It goes even when you turn off automatic collection.
+
+**Consent records.** When an event carries an answer with a time, Maqetin keeps a consent record of it:
+
+- the five purposes, the Global Privacy Control signal and the child-directed flag;
+- the version of your consent text, when you pass `v`;
+- when the answer was given;
+- who gave it: the browser, the anonymous id, and the user id once you identify the visitor;
+- whether it came from a browser with a public key or from a call with a secret key.
+
+Maqetin keeps one record per answer: the same answer on later events is not stored again. It keeps each record for 3 years from the answer. Neither the console nor the API shows consent records.
+
+Two things follow from how the records are made:
+
+- A no to `analytics` sends nothing, so Maqetin holds no record of it. Your consent tool is the record of a refusal.
+- An answer passed only as the `consent` start option has no time, so Maqetin keeps no record of it. Call `setConsent` when the visitor answers.
+
+**Touches.** Each touch, the ad click or campaign that brought a visitor, keeps the consent snapshot of the event that carried it. See [Ad clicks](/data/ad-clicks).
+
+**Deletion.** When you delete a contact, Maqetin also erases their consent records and touches, found by their user id and the anonymous ids linked to them. See [Delete a contact](/data/contacts#delete-a-contact).
+
+## Global Privacy Control
+
+Some browsers and extensions send Global Privacy Control, a signal that asks sites not to sell or share the visitor's data. The SDK reads it into the snapshot as `gpc` and keeps collecting: the signal covers sale, sharing and targeted advertising, not a site's own messaging analytics.
+
+So the signal is reported, not obeyed. If your privacy policy treats it as a no, pass that no yourself with `setConsent`.
+
+## Child-directed sites
+
+For a site or an audience directed at children, pass `childDirected: true` when you create the client, or call `setChildDirected(true)`. The SDK then stores no id and sends nothing, whatever the consent. Every event must name a person, by an anonymous id or a user id, so there is nothing left that it could send.
+
+The flag is not stored. Pass it every time the client starts. Turning it on later is a withdrawal: it drops what is queued and deletes the ids.
+
+## Upgrade from 0.4
+
+Before 0.5.0, the SDK collected as soon as it started. From 0.5.0 it starts in `required` mode. If you upgrade and change nothing else, the SDK sends nothing: no events and no page views reach Maqetin from the browser, so no journey starts on them.
+
+- Wire your consent tool as shown above before you ship the upgrade.
+- Ids that 0.4 kept stay on the device until the visitor answers. A no deletes them.
+- Where the law lets you collect until the visitor objects, start the client with `consentMode: 'optOut'` to keep collecting at once.
+
+The server entry, `@maqetin/sdk-js/server`, has no consent mode: it sends what your server tells it to. Respect the visitor's answer in your server code.
+
+## Before you go live
+
+- Your consent tool's change callback calls `setConsent`, with every purpose in one call.
+- The page passes the answer your consent tool holds at load as the `consent` option, if it has one.
+- `v` holds the version of your consent text. Raise it when the text changes.
+- You chose the mode on purpose, and use `optOut` only where the law allows it.
+- Child-directed pages start the client with `childDirected: true`.
+- Your server's [cookie helper](/data/ad-clicks#set-it-up), if you run it, gets the same ad storage answer as the page.
+- `onError` is wired, so you see calls refused with the kind `consent`.
+- In the browser's network tab, no batch goes to Maqetin before the visitor answers, and after a yes each event holds `context.consent`.
+- Your privacy and cookie notices name the fields and cookies in [Privacy and device storage](/sdk/javascript-privacy).
