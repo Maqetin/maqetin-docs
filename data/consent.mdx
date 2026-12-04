@@ -106,7 +106,7 @@ A visitor who has not answered yet keeps the ids an older SDK version stored, un
 - who gave it: the browser, the anonymous id, and the user id once you identify the visitor;
 - whether it came from a browser with a public key or from a call with a secret key.
 
-Maqetin keeps one record per answer: the same answer on later events is not stored again. It keeps each record for 3 years from the answer. Neither the console nor the API shows consent records.
+Maqetin keeps one record per answer: the same answer on later events is not stored again. It keeps each record for 3 years from the answer. The console does not show consent records; a contact's export from your server holds them ([Export a contact](/api-reference/contacts#export-a-contact)).
 
 Two things follow from how the records are made:
 
@@ -146,7 +146,7 @@ The server entry, `@maqetin/sdk-js/server`, has no consent mode: it sends what y
 - `v` holds the version of your consent text. Raise it when the text changes.
 - You chose the mode on purpose, and use `optOut` only where the law allows it.
 - Child-directed pages start the client with `childDirected: true`.
-- Your server's [cookie helper](/data/ad-clicks#set-it-up), if you run it, gets the same ad storage answer as the page.
+- Your server's [cookie helper](/data/ad-clicks#set-it-up), if you run it, gets the same `analytics` and `adStorage` answers as the page.
 - `onError` is wired, so you see calls refused with the kind `consent`.
 - In the browser's network tab, no batch goes to Maqetin before the visitor answers, and after a yes each event holds `context.consent`.
 - Your privacy and cookie notices name the fields and cookies in [Privacy and device storage](/sdk/javascript-privacy).
