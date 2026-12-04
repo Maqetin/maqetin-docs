@@ -60,7 +60,7 @@ The SDK retries on 5xx, 429 and network errors, waiting for `Retry-After` up to 
 
 ## Check it works
 
-Open your site and cause one event. In the browser's network tab, find the `POST` to `/relay/v1/batch`; it must go to your own domain.
+Open your site, grant consent if your page asks for it, and cause one event. Before consent the client sends nothing (see [Consent](/sdk/javascript#consent)). In the browser's network tab, find the `POST` to `/relay/v1/batch`; it must go to your own domain.
 
 | Status | What it means |
 |---|---|

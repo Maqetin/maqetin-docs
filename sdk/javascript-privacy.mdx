@@ -5,7 +5,9 @@ sidebarTitle: "Privacy and storage"
 icon: "shield"
 ---
 
-This covers the main entry, `@maqetin/sdk-js`, version 0.3.0. The server entry runs in Node and touches no visitor's device. Name these fields in your privacy notice.
+This covers the main entry, `@maqetin/sdk-js`, version 0.5.0. Name these fields in your privacy notice. The server entry runs in Node and reads nothing on a visitor's device; its cookie helper only answers `Set-Cookie` values your server sends. See [Cookies the server helper sets](#cookies-the-server-helper-sets).
+
+From version 0.5.0 the client collects nothing until the visitor consents, unless you start it with `consentMode: 'optOut'`. See [Consent](/sdk/javascript#consent).
 
 ## What the SDK collects
 
@@ -17,8 +19,11 @@ This covers the main entry, `@maqetin/sdk-js`, version 0.3.0. The server entry r
 | `page.url`, `page.path`, `page.referrer` | The address of the page and of the page before it. The SDK drops the query string and the fragment, which can hold tokens, reset links and email addresses |
 | `page.title` | The page title as your page sets it. If your titles hold a name, so does this field |
 | `campaign` | The `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` of the address, only when it has them |
+| `campaign.clickIds`, `campaign.capturedAt` | Since 0.5.0, with `adStorage` consent: the ad click ids of the landing address (`gclid`, `fbclid`, `msclkid` and the others) and when they were captured. Sent once per touchpoint, on the first event after it, and kept for 90 days at most |
+| `consent` | Since 0.5.0: the consent snapshot. The five purposes, `gpc`, `childDirected`, and the text version `v` and time `ts` you gave |
+| `userAgentData` | Since 0.5.0, with `adStorage` consent, where the browser has it: the browser `brands`, `mobile` and `platform`. Low-entropy client hints only |
 
-`disableAutoCollection: true` leaves these out of `context`. Two still go out: `anonymousId`, on every call, and the page, in page view properties until you set `autoPageViews: false`. `storage: memoryStorage()` keeps the three ids in memory: they last until the page closes, and a visitor is identified on that page only.
+`disableAutoCollection: true` leaves these out of `context`. Three still go out: `anonymousId`, on every call; the page, in page view properties until you set `autoPageViews: false`; and the consent snapshot. `storage: memoryStorage()` keeps the ids and the consent record in memory and turns the cookies off: they last until the page closes, and a visitor is identified on that page only.
 
 ```ts
 import { MaqetinClient, memoryStorage } from '@maqetin/sdk-js';
@@ -33,21 +38,42 @@ const mq = new MaqetinClient({
 
 ## What the SDK reads and writes on the device
 
-Every read and write started in version 0.1.0. None asks the browser for a permission, and the SDK sets no cookie.
+Each row says the version that started it. None asks the browser for a permission.
 
-| What | Read or write | When | Why | How to stop it |
-|---|---|---|---|---|
-| `localStorage` key `maqetin.anonymousId` | Read and write | When the client starts; written again by `reset()` | Links a visitor's events before and after they sign in | `storage: memoryStorage()`: the id lasts until the page closes |
-| `localStorage` key `maqetin.userId` | Read, write and remove | Read when the client starts, written by `identify`, removed by `reset()` | Keeps the visitor identified after a page load | `storage: memoryStorage()`: the visitor is identified on that page only |
-| `localStorage` key `maqetin.deviceId` | Read and write | Read when the client starts, to learn whether the page may use storage; then read with each call, and written the first time | `context.deviceId`: tells one browser of a person from another | `disableAutoCollection: true` stops it with each call; `storage: memoryStorage()` stops the read at start as well |
-| Time zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) | Read | With each call | `context.timezone`, kept on the person's profile | `disableAutoCollection: true` |
-| Language (`navigator.language`) | Read | With each call | `context.locale`, kept on the person's profile | `disableAutoCollection: true` |
-| The string the browser sends to name itself (`navigator.userAgent`) | Read | With each call | `context.userAgent` | `disableAutoCollection: true` |
-| Page address (`location.href`) | Read | With each call, and with each page view | `context.page`, `context.campaign` and the page view's properties. The query string and the fragment are dropped; only the `utm_*` values are taken from the query | `disableAutoCollection: true`, `autoPageViews: false`, and no `page()` call |
-| Page address (`location.href`) | Read | When the client starts, only if `endpoint` is a path | Makes the full address of your endpoint; nothing is sent | Give `endpoint` as a full `https://` address |
-| Referring page (`document.referrer`) | Read | With each call, and with each page view | `context.page.referrer` and the page view's `referrer`, without the query string or the fragment | `disableAutoCollection: true`, `autoPageViews: false`, and no `page()` call |
-| Page title (`document.title`) | Read | With each call, and with each page view | `context.page.title` and the page view's `title` | `disableAutoCollection: true`, `autoPageViews: false`, and no `page()` call |
+Before `analytics` consent, in `required` mode or after a withdrawal, the client reads and writes only `maqetin.consent`. Every other row waits for consent, except the deletions that a withdrawal and `wipeLocalData()` make.
 
-If the browser refuses storage, the three ids last until the page closes.
+| Since | What | Read or write | When | Why | How to stop it |
+|---|---|---|---|---|---|
+| 0.5.0 | `localStorage` key `maqetin.consent` | Read, write and remove | Read when the client starts, also to learn whether the page may use storage; written by `setConsent`, `optIn` and `optOut`; removed by `wipeLocalData()` | Keeps the visitor's consent answer and the version of your consent text | `storage: memoryStorage()`: the answer lasts until the page closes |
+| 0.1.0 | `localStorage` key `maqetin.anonymousId` | Read, write and remove | When consent is there, at start or when it comes; written again by `reset()`; removed on withdrawal and by `wipeLocalData()` | Links a visitor's events before and after they sign in | `storage: memoryStorage()`: the id lasts until the page closes |
+| 0.5.0 | Cookie `mq_aid`: first-party, 395 days, `SameSite=Lax`, `Secure` on `https`, `Domain` from `cookieDomain` | Read, write and remove | Read when consent is there; written when it does not already hold the anonymous id, and by `reset()`; expired on withdrawal and by `wipeLocalData()` | The anonymous id. A `mq_aid` your server set wins over `localStorage` and is never rewritten: some browsers keep a cookie your server set longer than storage a script wrote | `storage: memoryStorage()`. Any `storage` you pass turns the cookies off |
+| 0.1.0 | `localStorage` key `maqetin.userId` | Read, write and remove | Read when consent is there; written by `identify`; removed by `reset()`, on withdrawal and by `wipeLocalData()` | Keeps the visitor identified after a page load | `storage: memoryStorage()`: the visitor is identified on that page only |
+| 0.1.0 | `localStorage` key `maqetin.deviceId` | Read, write and remove | Read with the first call after consent, and by `reset()`; written the first time; removed on withdrawal and by `wipeLocalData()` | `context.deviceId`, and the `detach` that `reset()` sends: tells one browser of a person from another | `disableAutoCollection: true`, though `reset()` on a web page still reads it; `storage: memoryStorage()` |
+| 0.5.0 | `localStorage` key `maqetin.touchpoint` | Read, write and remove | With `adStorage` consent, when consent is there; removed when it is older than 90 days, when `adStorage` or `analytics` is withdrawn, and by `wipeLocalData()` | The click ids of the touchpoint and when they were captured | No `adStorage` consent, or `disableAutoCollection: true` |
+| 0.5.0 | Cookie `mq_tp`: first-party, 90 days from the capture, the same attributes as `mq_aid` | Read, write and remove | With `adStorage` consent: read when consent is there; written when it does not hold the click ids of the touchpoint; expired on withdrawal and by `wipeLocalData()` | The click ids of the touchpoint. A `mq_tp` your server set is used on a page without click ids | No `adStorage` consent, `disableAutoCollection: true`, or a `storage` you pass |
+| 0.5.0 | `localStorage` key `maqetin.touchpointSent` | Read, write and remove | With `adStorage` consent, with each call while a touchpoint is kept; written when its click ids are sent | Sends the click ids once per touchpoint, not with every event | As `maqetin.touchpoint` |
+| 0.1.0 | Time zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) | Read | With each call | `context.timezone`, kept on the person's profile | `disableAutoCollection: true` |
+| 0.1.0 | Language (`navigator.language`) | Read | With each call | `context.locale`, kept on the person's profile | `disableAutoCollection: true` |
+| 0.1.0 | The string the browser sends to name itself (`navigator.userAgent`) | Read | With each call | `context.userAgent` | `disableAutoCollection: true` |
+| 0.1.0 | Page address (`location.href`) | Read | With each call, and with each page view | `context.page`, `context.campaign` and the page view's properties. The query string and the fragment are dropped; only the `utm_*` values are taken from the query, and, since 0.5.0, the click ids with `adStorage` consent | `disableAutoCollection: true`, `autoPageViews: false`, and no `page()` call |
+| 0.1.0 | Page address (`location.href`) | Read | When the client starts, only if `endpoint` is a path | Makes the full address of your endpoint; nothing is sent | Give `endpoint` as a full `https://` address |
+| 0.1.0 | Referring page (`document.referrer`) | Read | With each call, and with each page view | `context.page.referrer` and the page view's `referrer`, without the query string or the fragment | `disableAutoCollection: true`, `autoPageViews: false`, and no `page()` call |
+| 0.1.0 | Page title (`document.title`) | Read | With each call, and with each page view | `context.page.title` and the page view's `title` | `disableAutoCollection: true`, `autoPageViews: false`, and no `page()` call |
+| 0.5.0 | Global Privacy Control (`navigator.globalPrivacyControl`) | Read | With each call | `context.consent.gpc`. Reported, not obeyed | None: it is part of the consent snapshot |
+| 0.5.0 | Client hints (`navigator.userAgentData`: `brands`, `mobile`, `platform`) | Read | With each call, with `adStorage` consent | `context.userAgentData` | No `adStorage` consent, or `disableAutoCollection: true` |
+
+If the browser refuses `localStorage`, the anonymous id lives in the `mq_aid` cookie. If it refuses both, the ids last until the page closes.
 
 The client also listens for `pagehide`, `visibilitychange` and `popstate`, and wraps `history.pushState` and `history.replaceState`, to send queued calls before the page closes and to see a new path. These read only whether the page is hidden.
+
+## Cookies the server helper sets
+
+Since 0.5.0, the server entry's [first-party cookie helper](/sdk/javascript#first-party-cookie-helper), `touchpoints.fromRequest`, answers `Set-Cookie` values for your server to send with its response. Your server sets them on your own domain; the SDK writes nothing on the device itself. The helper answers none unless you pass `consent: { adStorage: 'granted' }`, or `jurisdiction: 'opt-out'` for a visitor who has not denied. `adStorage: 'denied'` always wins.
+
+| Cookie | What it holds | Lifetime |
+|---|---|---|
+| `mq_aid` | The visitor's anonymous id | 395 days |
+| `mq_tp` | The latest ad click ids of the landing address and when they were captured | 90 days |
+| `_fbc` | A click cookie some ad platforms read, made from the `fbclid` of the landing address | 90 days |
+
+Each is `Path=/; SameSite=Lax; Secure`, with `Domain` when you give one. None is `HttpOnly`, because the web client reads `mq_aid` and `mq_tp`. Name them in your cookie notice.

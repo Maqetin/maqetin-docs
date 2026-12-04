@@ -168,6 +168,7 @@ sequenceDiagram
       },
     });
 
+    mq.setConsent({ analytics: 'granted' }); // nothing is sent before consent
     mq.identify('u_42', { email: 'ada@example.com' }, { token: tokenFromYourServer });
     mq.track('checkout.completed', { total: 12.5 }); // sent with the token
     ```
