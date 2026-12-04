@@ -19,7 +19,7 @@ From version 0.5.0 the client collects nothing until the visitor consents, unles
 | `page.url`, `page.path`, `page.referrer` | The address of the page and of the page before it. The SDK drops the query string and the fragment, which can hold tokens, reset links and email addresses |
 | `page.title` | The page title as your page sets it. If your titles hold a name, so does this field |
 | `campaign` | The `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` of the address, only when it has them |
-| `campaign.clickIds`, `campaign.capturedAt` | Since 0.5.0, with `adStorage` consent: the ad click ids of the landing address (`gclid`, `fbclid`, `msclkid` and the others) and when they were captured. Sent once per touchpoint, on the first event after it, and kept for 90 days at most |
+| `campaign.clickIds`, `campaign.capturedAt` | Since 0.5.0, with `adStorage` consent: the ad click ids of the landing address (`gclid`, `fbclid`, `msclkid` and the others) and when they were captured. Sent once per touchpoint, on the first `track` or page view after it (never on an `identify`), and kept for 90 days at most |
 | `consent` | Since 0.5.0: the consent snapshot. The five purposes, `gpc`, `childDirected`, and the text version `v` and time `ts` you gave |
 | `userAgentData` | Since 0.5.0, with `adStorage` consent, where the browser has it: the browser `brands`, `mobile` and `platform`. Low-entropy client hints only |
 

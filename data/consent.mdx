@@ -59,8 +59,7 @@ onConsentChange((choice) => {
 });
 ```
 
-- Pass every purpose in one `setConsent` call. A grant of `analytics` sends the view of the current page, and that view carries the ad click ids only if ad storage is already granted.
-- Call `setConsent` from the callback even if you also pass `consent` at start. Only `setConsent` stamps the answer with a time, and Maqetin keeps a record only of an answer that has one. See [What Maqetin keeps](#what-maqetin-keeps).
+- The SDK stamps each new answer with the time it arrived, whether it comes through `setConsent` or the `consent` option. Many consent tools call back on every page load with the same answer: that keeps its first time, so Maqetin records the answer once, not once per page load.
 - If you forget the wiring, the client sends nothing. It reports each call it refuses to `onError` with the kind `consent`, or writes one console warning when you pass no `onError`.
 
 ## Choose a mode
@@ -88,7 +87,7 @@ Each purpose is `granted`, `denied` or `unset`. A purpose you leave out of a cal
 |---|---|---|
 | Before an answer, in `required` mode | Nothing of Maqetin's except the consent record, once there is one | Nothing |
 | After a yes to `analytics` | The consent record, an anonymous id in storage and in the `mq_aid` cookie, a device id, and your user id once you call `identify` | Events, each with the consent snapshot, starting with the view of the current page |
-| After a yes to ad storage too | Also the ad click ids of the landing address, in storage and in the `mq_tp` cookie, for up to 90 days | The click ids, once, on the first event after the click |
+| After a yes to ad storage too | Also the ad click ids of the landing address, in storage and in the `mq_tp` cookie, for up to 90 days | The click ids, once, on the first `track` or page view after the click |
 | After a no to `analytics` | The consent record only. A no also deletes ids an older SDK version kept before it asked | Nothing |
 | After a yes, then a no | Queued events are dropped. The SDK forgets the person, and deletes the ids, the click ids and the `mq_aid` and `mq_tp` cookies. It keeps the consent record | Nothing more. The next yes starts a new anonymous id |
 | After a no to ad storage only | The click ids, the `mq_tp` cookie and the `_fbc` click cookie are deleted | Events go on, without click ids |
@@ -97,7 +96,7 @@ A visitor who has not answered yet keeps the ids an older SDK version stored, un
 
 ## What Maqetin keeps
 
-**The snapshot.** Every event carries the consent as it stood when the event was made: the five purposes, the Global Privacy Control signal, whether the site is child-directed, the version of your consent text `v`, and the time of the last `setConsent`. It goes even when you turn off automatic collection.
+**The snapshot.** Every event carries the consent as it stood when the event was made: the five purposes, the Global Privacy Control signal, whether the site is child-directed, the version of your consent text `v`, and when the answer was given. It goes even when you turn off automatic collection.
 
 **Consent records.** When an event carries an answer with a time, Maqetin keeps a consent record of it:
 
@@ -112,7 +111,7 @@ Maqetin keeps one record per answer: the same answer on later events is not stor
 Two things follow from how the records are made:
 
 - A no to `analytics` sends nothing, so Maqetin holds no record of it. Your consent tool is the record of a refusal.
-- An answer passed only as the `consent` start option has no time, so Maqetin keeps no record of it. Call `setConsent` when the visitor answers.
+- A record is made from an event, so an answer is recorded with the first event sent after it. In `optOut` mode, a visitor who never answered has no record: they were never asked.
 
 **Touches.** Each touchpoint, the ad click or campaign that brought a visitor, keeps the consent snapshot of the event that carried it. See [Ad clicks](/data/ad-clicks).
 
@@ -142,7 +141,7 @@ The server entry, `@maqetin/sdk-js/server`, has no consent mode: it sends what y
 
 ## Before you go live
 
-- Your consent tool's change callback calls `setConsent`, with every purpose in one call.
+- Your consent tool's change callback calls `setConsent`.
 - The page passes the answer your consent tool holds at load as the `consent` option, if it has one.
 - `v` holds the version of your consent text. Raise it when the text changes.
 - You chose the mode on purpose, and use `optOut` only where the law allows it.

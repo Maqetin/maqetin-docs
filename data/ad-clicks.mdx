@@ -36,7 +36,7 @@ flowchart TD
 
 1. **Capture.** On the landing page, the click ids and UTM parameters are read from the address. Your server reads them when it answers the request, with the cookie helper. The web SDK reads them when the page loads.
 2. **Keep.** The click ids and the time of the click stay on the visitor's device: in the `mq_tp` cookie, and in the browser's storage. They last 90 days from the click; after that the SDK ignores and deletes them. A later ad click with other click ids replaces them. UTM parameters are not kept: they are read from the address of each page.
-3. **Send once.** The first event after the click carries the click ids and the time of the click, whichever page it comes from. Later events do not carry them again. A reload of the landing page is the same click, not a new one.
+3. **Send once.** The first `track` after the click, page views included, carries the click ids and the time of the click, whichever page it comes from. Later events do not carry them again. A reload of the landing page is the same click, not a new one.
 4. **Record.** Every `track` event, page views included, that carries click ids or UTM parameters becomes a touchpoint in Maqetin: its UTM parameters, its click ids, when it was captured, and the consent snapshot of the event. Maqetin keeps the click ids in the touchpoint only. It removes them from the event it stores, so a contact's **Activity** tab shows an event's campaign without its click ids.
 5. **Link.** Before sign-up, the touchpoint belongs to the visitor's anonymous id. When your app calls `identify` with that anonymous id, Maqetin finds the touchpoints of the user and of their anonymous ids. The web SDK sends the anonymous id with `identify` for you. From your server, pass it yourself (see [Set it up](#set-it-up)).
 6. **First and last touch.** The profile keeps a link to its earliest touchpoint and its latest one. A newer touchpoint moves the last touch; only an earlier one moves the first.
@@ -57,7 +57,7 @@ Some browsers limit what a page's script may keep. They cut a cookie a script wr
 
 A first-party cookie that your own server sets, in its answer to the page request, is not held to those limits. That is what the server's cookie helper, `touchpoints.fromRequest`, does: it reads the click ids of the landing request and gives your server the `Set-Cookie` values for `mq_aid` (the anonymous id) and `mq_tp` (the click ids). The web SDK reads those cookies and never rewrites one that holds the same value, so they keep the life your server gave them.
 
-The cookie must come in a response from your own server, on your site's own domain. A cookie that another company's host sets is not first-party. {/* TODO: confirm with the owner whether to say that a subdomain pointed at another service (a CNAME) does not count as your own server in some browsers. Not stated in the SDK README or source. */}
+The cookie must come in a response from your own server, on your site's own domain. A cookie that another company's host sets is not first-party. A subdomain of yours that points at another company's server through a CNAME record, or at an address in a different network than your site's, does not count either: some browsers cap its cookies like script storage.
 
 [Send through your own domain](/sdk/javascript-own-domain) is a different thing. It forwards the SDK's events through a path on your site, so a blocker list that names the Maqetin host does not stop them. It sets no cookie. You can use both.
 
@@ -100,7 +100,7 @@ UTM parameters, kept on the event's `campaign` under the names in brackets:
   <Tab title="Web SDK only">
     <Steps>
       <Step title="Pass ad storage consent">
-        Wire your consent tool to `setConsent` with both `analytics` and `adStorage`, in one call. See [Consent](/data/consent).
+        Wire your consent tool to `setConsent` with both `analytics` and `adStorage`. See [Consent](/data/consent).
       </Step>
       <Step title="Keep automatic collection on">
         The SDK reads no click id with `disableAutoCollection: true`.
