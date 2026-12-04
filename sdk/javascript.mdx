@@ -40,7 +40,7 @@ The main entry keeps one person at a time: the one `identify` named last, with t
     ```
   </Step>
   <Step title="Start when the visitor consents">
-    The client stores, reads and sends nothing until `analytics` is granted. Call `setConsent` from your consent tool's callback.
+    Until `analytics` is granted, the client stores, reads and sends nothing but its consent record. Call `setConsent` from your consent tool's callback.
 
     ```ts
     mq.setConsent({ analytics: 'granted' });
@@ -80,7 +80,7 @@ Consent needs `@maqetin/sdk-js` 0.5.0 or later. From that version it is on by de
 
 | Mode | What the client does |
 |---|---|
-| `required` (default) | Until `analytics` is granted, it stores no id, reads no cookie and no query string, and queues and sends nothing. The one thing it reads before consent is its own consent record, `maqetin.consent` |
+| `required` (default) | Until `analytics` is granted, it stores no id, reads no cookie and no query string, and queues and sends nothing. Before consent it reads and writes only its own consent record, `maqetin.consent`. The deletions a denial makes also read the page's host and scheme |
 | `optOut` | Collects until `analytics` is denied. Use it only where the law lets you collect until the visitor objects |
 
 ```ts
@@ -102,10 +102,11 @@ Each purpose is `granted`, `denied` or `unset`. A purpose you leave out keeps it
 | `adStorage` | The ad click ids of the landing address (`gclid`, `fbclid`, `msclkid` and the others) and `userAgentData` |
 | `adUserData`, `adPersonalization`, `push` | Nothing in the SDK. They travel in the snapshot, for the server to respect |
 
-- **The record.** The SDK keeps your answers in `maqetin.consent` and merges the `consent` option over that record when the client starts. If the consent at start no longer allows what the last visit's did, the SDK deletes the stored ids.
+- **The record.** The SDK keeps your answers in `maqetin.consent` and merges the `consent` option over that record when the client starts. If the consent at start no longer allows what the last visit's did, the SDK deletes the stored ids. So does an explicit denial, `analytics` denied or child-directed, at start or later, even of ids an older version kept before it asked for consent. A visitor who has not decided keeps them until your consent tool answers.
 - **The snapshot.** Every event carries `context.consent`: the five purposes, `gpc`, `childDirected`, `v`, and `ts` (when `setConsent` was last called). It goes even with `disableAutoCollection: true`.
 - **A grant** reads the ids from the device, or makes new ones. When page views are on, it sends the view of the current page.
 - **A withdrawal** is `analytics` denied, `optOut()`, or `setChildDirected(true)`. It drops the calls not yet sent and reports them once to `onError`. It forgets the person and the identity token, and deletes the stored ids, the touchpoint and the `mq_aid` and `mq_tp` cookies. It keeps the consent record. The next grant starts a new anonymous id.
+- **`_fbc`** is deleted only when `adStorage` is denied, at start or by a consent call, and by `wipeLocalData()`. An `analytics` answer alone leaves it: an ad platform's own script may have set it under its own grant. The web client never reads or writes `_fbc`.
 - **Calls without consent.** `identify`, `track`, `page` and `setIdentityToken` return `false` and are reported to `onError` with the kind `consent`. The automatic page view is dropped without a report.
 - **Child-directed.** Pass `childDirected: true`, or call `setChildDirected(true)`, for a site or an audience directed at children. The SDK then stores no id and sends nothing, whatever the consent: every event must name a person, so there is nothing it could send. It is not stored, so pass it every time the client starts.
 - **`wipeLocalData()`** deletes everything the SDK keeps on the device: the queued calls, the ids, the touchpoint, the cookies and the consent record. Consent is `unset` again. In `required` mode nothing is collected until the next grant; in `optOut` mode the client starts collecting again at once.
@@ -184,7 +185,7 @@ Good to know:
 | `consentMode` | `'required' \| 'optOut'` | `'required'` | `required`: nothing is stored, read or sent until `analytics` is granted. `optOut`: the SDK collects until `analytics` is denied; use it only where the law allows. See [Consent](#consent). 0.5.0 or later |
 | `consent` | `object` | None | The consent your consent tool holds when the client starts, with the same keys as `setConsent`. Merged over the record the SDK kept from the last `setConsent`. 0.5.0 or later |
 | `childDirected` | `boolean` | `false` | A child-directed site or audience: the SDK stores no id and sends nothing. Not stored, so pass it at every start. 0.5.0 or later |
-| `cookieDomain` | `string` | The page's own host | The registrable domain, such as `brand.example`, for the `mq_aid` and `mq_tp` cookies, so a visitor keeps one id across your subdomains. 0.5.0 or later |
+| `cookieDomain` | `string` | The page's own host | The registrable domain, such as `brand.example`, for the `mq_aid` and `mq_tp` cookies, so a visitor keeps one id across your subdomains. If your server sets the cookies with the [cookie helper](#first-party-cookie-helper), give the same value as its `domain`. Before each write and on each deletion, the client expires the cookie host-only, on the host and each parent domain, and on `cookieDomain`. A cookie it still cannot replace, such as one on another path, is reported to `onError` with the kind `invalid_call`. 0.5.0 or later |
 | `storage` | `StorageLike` | `localStorage` and first-party cookies in a browser, memory in Node | Where the SDK keeps its ids and the consent record. A storage you pass replaces both: no cookie is read or written. Pass `memoryStorage()`, exported by the package, to keep nothing on the device |
 | `fetch` | `function` | None | The `fetch` to send with, for a runtime that has none of its own |
 
@@ -282,6 +283,8 @@ The cookie helper needs `@maqetin/sdk-js` 0.5.0 or later.
 
 Why on your server: some browsers cut a cookie a script writes to 24 hours on a tab opened from an ad, and delete storage a script wrote after 7 days in which the visitor does not interact with the site. A first-party cookie your own server sets in a response is not held to those limits. Set it there and the click id lasts until the visitor signs up or buys, so you can trace the conversion to the ad.
 
+The web client reads `mq_aid` and `mq_tp` and never rewrites a cookie that already holds the same value, so the cookies keep the life your server gave them.
+
 **Consent.** The helper writes nothing unless you pass `consent: { adStorage: 'granted' }`, or `jurisdiction: 'opt-out'` for a visitor who has not denied. `adStorage: 'denied'` always wins. Otherwise `setCookies` is empty, `anonymousId` is absent and nothing is sent. The click ids and the campaign of the address are still returned: reading the request address stores nothing on the device.
 
 ```ts
@@ -298,7 +301,7 @@ const { anonymousId, clickIds, campaign, setCookies } = mq.touchpoints.fromReque
 |---|---|---|---|
 | `consent.adStorage` | `'granted' \| 'denied' \| 'unset'` | None | The visitor's choice for ad storage. Cookies are written when it is `granted`, or in an opt-out jurisdiction unless it is `denied` |
 | `jurisdiction` | `'opt-in' \| 'opt-out'` | `'opt-in'` | `opt-out`: cookies are written until the visitor denies |
-| `domain` | `string` | This host only | The registrable domain, such as `example.com`, to share the cookies across subdomains |
+| `domain` | `string` | This host only | The registrable domain, such as `example.com`, to share the cookies across subdomains. Give the web client the same value as `cookieDomain`, so both write the cookies in one scope |
 | `send` | `boolean` | `false` | Also queues a `page.viewed` for `anonymousId`, only when cookies may be written. It holds the page's `url`, `path` and `referrer` without the query string or the fragment, the `User-Agent`, and the campaign with its click ids. It goes with the rest of the queue, so call `flush()` in a serverless handler as usual |
 
 | Field | What it holds |
@@ -311,10 +314,10 @@ const { anonymousId, clickIds, campaign, setCookies } = mq.touchpoints.fromReque
 | Cookie | Value | Lifetime | Attributes | Written when |
 |---|---|---|---|---|
 | `mq_aid` | The visitor's anonymous id | 395 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | It is absent or not valid |
-| `mq_tp` | The latest click ids and when they were captured, `gclid=…&t=<ms>` | 90 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | The address carries a click id |
+| `mq_tp` | The latest click ids and when they were captured, `gclid=…&t=<ms>` | 90 days from the capture | `Path=/; SameSite=Lax; Secure`, `Domain` when given | The address carries click ids. When `mq_tp` already holds the same click ids from the last 90 days, it is written again with its original capture time and the rest of its life, so a cookie a script wrote becomes one your server set |
 | `_fbc` | A click cookie some ad platforms read, `fb.<subdomain index>.<time ms>.<fbclid>` | 90 days | `Path=/; SameSite=Lax; Secure`, `Domain` when given | The address carries an `fbclid`, and `_fbc` is absent or holds another one |
 
-None is `HttpOnly`, because the web client reads `mq_aid` and `mq_tp`. A `mq_aid` your server set wins over `localStorage` and the web client never rewrites it. A `mq_tp` your server set is used on a page without click ids.
+None is `HttpOnly`, because the web client reads `mq_aid` and `mq_tp`. All three are `Secure`, so a page served over plain `http:` can neither read nor delete them. `_fbc` is for the ad platforms' own scripts and for conversion uploads. A `mq_aid` your server set wins over `localStorage` and the web client never rewrites it. A `mq_tp` your server set is used on a page without click ids.
 
 Run the helper on page navigations only, not on assets or API routes. This function takes a Web `Request` and returns the headers to add to your response; call it from your framework's middleware:
 
