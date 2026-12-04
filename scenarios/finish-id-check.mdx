@@ -40,6 +40,9 @@ import { MaqetinClient } from '@maqetin/sdk-js';
 
 const mq = new MaqetinClient({ publicKey: 'mq_live_…' });
 
+// Nothing is sent until the visitor consents. Call this from your consent tool's callback.
+mq.setConsent({ analytics: 'granted' });
+
 // When the person signs in
 mq.identify(
   'u_42',

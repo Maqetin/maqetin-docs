@@ -31,13 +31,19 @@ You install the SDK, identify a person and track one event. Then you find the ev
     import { MaqetinClient } from '@maqetin/sdk-js';
 
     const mq = new MaqetinClient({ publicKey: 'mq_live_…' });
+
+    // Nothing but the consent record is stored, read or sent until the visitor consents. Call this from your consent tool's callback.
+    mq.setConsent({ analytics: 'granted' });
+
     mq.identify('u_42', { email: 'ada@example.com', firstName: 'Ada' });
     mq.track('checkout.completed', { total: 12.5 });
     ```
 
+    From version 0.5.0 the client sends nothing until `analytics` is granted; where the law lets you collect until the visitor objects, start it with `consentMode: 'optOut'` instead. See [Consent](/sdk/javascript#consent).
+
     The client refuses a secret key. Name events `object.action` in lower case, such as `checkout.completed`. [Events](/data/events) lists the fields each call takes.
 
-    The SDK also sends a `page.viewed` event when it starts and whenever a single-page app moves to a new path. Set `autoPageViews: false` to send page views yourself with `mq.page()`.
+    The SDK also sends a `page.viewed` event when it starts (or, before consent, when consent comes) and whenever a single-page app moves to a new path. Set `autoPageViews: false` to send page views yourself with `mq.page()`.
   </Step>
   <Step title="Forget the person on sign-out">
     Call `reset()` when someone logs out.
