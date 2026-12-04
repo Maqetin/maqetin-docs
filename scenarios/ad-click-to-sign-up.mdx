@@ -1,0 +1,389 @@
+---
+title: "From ad click to sign-up, with consent"
+sidebarTitle: "Ad click to sign-up"
+description: "Configure the JavaScript SDK for consent, ad click capture and identity tokens, then follow six visitors and see exactly what each one sends and what Maqetin keeps."
+tag: "SDK"
+---
+
+Fernleaf Tea, an online tea shop in London, pays for ads. It wants to know which ad brought each customer, and it may only store an id on a visitor's device after the visitor says yes. This page sets up `@maqetin/sdk-js` 0.5.1 for that, then follows six visitors through the site and shows the data at each step: what the browser keeps, what it sends, and what Maqetin stores.
+
+The ideas behind it are in [Consent](/data/consent) and [Ad clicks](/data/ad-clicks). This page is the hands-on version.
+
+| Visitor | What they do | What Maqetin ends up with |
+|---|---|---|
+| [1. Search ad, accepts, signs up](#1-search-ad-accepts-all-signs-up) | Accepts everything | One touchpoint with the click id. First and last touch are that touchpoint |
+| [2. Social ad, then a video ad a week later](#2-social-ad-first-video-ad-a-week-later) | Signs up on the second visit | Two touchpoints. First touch is the social ad, last touch is the video ad |
+| [3. Analytics only](#3-accepts-analytics-only) | Refuses ad storage | One touchpoint with the campaign and no click id |
+| [4. Rejects all](#4-rejects-all) | Refuses everything | Nothing |
+| [5. Accepts, signs up, then withdraws](#5-accepts-signs-up-then-withdraws) | Changes their mind | What came before the withdrawal. Nothing after |
+| [6. Direct visit](#6-direct-visit) | Comes with no ad | A contact with no touchpoint |
+
+All ids, keys and times below are made up. Payloads are trimmed to the fields that matter here.
+
+## Set it up
+
+Three pieces: the web client on every page, the cookie helper on your server, and the identity token your server signs.
+
+<Steps>
+  <Step title="Create the web client and wire your consent tool">
+    Maqetin shows no banner. Your consent tool asks the visitor, and your page passes the answer to the SDK: once at load if the tool already holds one, and again each time the visitor answers.
+
+    ```ts
+    import { MaqetinClient } from '@maqetin/sdk-js';
+
+    // currentChoice and onConsentChange stand for your consent tool's own calls
+    const toMaqetin = (choice) => ({
+      analytics: choice.analytics ? 'granted' : 'denied',
+      adStorage: choice.advertising ? 'granted' : 'denied',
+      v: 1, // the version of your consent text
+    });
+
+    const saved = currentChoice(); // nothing until the visitor has answered
+    export const mq = new MaqetinClient({
+      publicKey: 'mq_live_…',
+      consentMode: 'required', // the default: nothing is stored or sent before a yes to analytics
+      ...(saved ? { consent: toMaqetin(saved) } : {}),
+      onError: (err) => console.warn('maqetin', err.kind, err.message),
+      // Asked before the token expires, when there is none, and when Maqetin refuses it
+      onIdentityTokenExpiring: async ({ userId, reason }) => {
+        const res = await fetch('/api/maqetin-token'); // your server signs a token for its own signed-in user
+        return res.text();
+      },
+    });
+
+    onConsentChange((choice) => mq.setConsent(toMaqetin(choice)));
+    ```
+
+    Keep automatic collection on (`disableAutoCollection` stays `false`): it reads the UTM parameters and click ids of the landing address. Page views are sent by `autoPageViews`, on by default.
+  </Step>
+  <Step title="Run the cookie helper on page requests">
+    On every page navigation, your server reads the click ids and UTM parameters of the request, and sets the `mq_aid` and `mq_tp` cookies on your own domain. When the address carries an `fbclid`, it also writes `_fbc`, a click cookie some ad platforms read; Maqetin does not read it. A cookie your own server sets outlives the limits some browsers put on cookies a script writes. Give it the same answers your consent tool holds, read from the tool's cookie.
+
+    ```ts
+    import { MaqetinServer } from '@maqetin/sdk-js/server';
+
+    const mq = new MaqetinServer({ secretKey: process.env.MAQETIN_SECRET_KEY });
+
+    export function touchpointHeaders(request: Request): Headers {
+      // analyticsChoice and adChoice are yours: they read the visitor's answers from your consent tool's cookie
+      const { setCookies } = mq.touchpoints.fromRequest(request, {
+        consent: { analytics: analyticsChoice(request), adStorage: adChoice(request) },
+      });
+      const headers = new Headers();
+      for (const value of setCookies) headers.append('Set-Cookie', value);
+      return headers;
+    }
+    ```
+
+    Leave `send` off: the web client already sends the page view. See [First-party cookie helper](/sdk/javascript#first-party-cookie-helper) for every option.
+  </Step>
+  <Step title="Sign an identity token at sign-in">
+    If your workspace requires identity tokens, your server signs one for the user of its own session, never for a user id the page sends. Your page passes it to `identify`; the SDK asks `onIdentityTokenExpiring` for the next one. [Identity verification](/data/identity-verification) shows how to sign it.
+
+    ```ts
+    const token = await (await fetch('/api/maqetin-token')).text();
+    mq.identify('u_1042', { email: 'ada@example.com', firstName: 'Ada', plan: 'starter' }, { token });
+    mq.track('account.created', { plan: 'starter' });
+    ```
+  </Step>
+</Steps>
+
+To read back what Maqetin stored about a person, call [Export a contact](/api-reference/contacts#export-a-contact) from your server. The stored data in the scenarios below comes from that export.
+
+## 1. Search ad, accepts all, signs up
+
+The visitor clicks a search ad on 3 November and lands on:
+
+```text
+https://fernleaf.example/?gclid=Cj0KCQiA-example&utm_source=search&utm_medium=cpc&utm_campaign=winter-sale&utm_term=green+tea
+```
+
+**Your server, before the visitor answers.** The helper reads the address but writes nothing: the consent tool has no answer yet.
+
+```json
+{
+  "clickIds": { "gclid": "Cj0KCQiA-example" },
+  "campaign": {
+    "source": "search",
+    "medium": "cpc",
+    "name": "winter-sale",
+    "term": "green tea",
+    "clickIds": { "gclid": "Cj0KCQiA-example" }
+  },
+  "setCookies": []
+}
+```
+
+**The browser, before the visitor answers.** Nothing of Maqetin's is stored, and nothing is sent.
+
+**The visitor clicks Accept all.** Your consent tool calls `setConsent`. The SDK stamps the answer with the time it arrived, keeps it, and stores the ids and the click ids:
+
+| Where | What |
+|---|---|
+| Cookie `mq_aid` | `9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04`, the anonymous id |
+| Cookie `mq_tp` | `gclid=Cj0KCQiA-example&t=1793697252480`, the click id and when it was captured |
+| `localStorage` | `maqetin.consent`, `maqetin.anonymousId`, `maqetin.deviceId`, `maqetin.touchpoint`, `maqetin.touchpointSent` |
+
+**What leaves the browser.** The page view of the landing page goes with the next batch, a moment later. It carries the campaign and, once, the click id and when it was captured:
+
+```http
+POST /v1/batch
+Authorization: Bearer mq_live_…
+
+{
+  "batch": [
+    {
+      "type": "track",
+      "event": "page.viewed",
+      "anonymousId": "9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04",
+      "messageId": "0f6d8a52-31c7-4b9e-a0d4-6e2b9c7f1a38",
+      "timestamp": "2026-11-03T09:14:12.480Z",
+      "channel": "web",
+      "properties": { "url": "https://fernleaf.example/", "path": "/", "title": "Fernleaf Tea" },
+      "context": {
+        "deviceId": "c41f7e2a-8b5d-4a9c-b3e6-1d7f0a2c9e85",
+        "page": { "url": "https://fernleaf.example/", "path": "/", "title": "Fernleaf Tea" },
+        "campaign": {
+          "source": "search",
+          "medium": "cpc",
+          "name": "winter-sale",
+          "term": "green tea",
+          "clickIds": { "gclid": "Cj0KCQiA-example" },
+          "capturedAt": "2026-11-03T09:14:12.480Z"
+        },
+        "consent": {
+          "analytics": "granted",
+          "adStorage": "granted",
+          "adUserData": "unset",
+          "adPersonalization": "unset",
+          "push": "unset",
+          "gpc": false,
+          "childDirected": false,
+          "v": 1,
+          "ts": "2026-11-03T09:14:12.477Z"
+        }
+      }
+    }
+  ],
+  "sentAt": "2026-11-03T09:14:12.612Z"
+}
+```
+
+The page address in `page` and `properties` has no query string. Only the UTM values and, with ad storage consent, the click ids are taken from it.
+
+**The visitor opens the pricing page.** The SDK sends a `page.viewed` for `/pricing`. Its address has no UTM parameters and the click id was already sent, so it carries neither.
+
+**The visitor signs up.** `identify` and `account.created` name the user, so they go in their own batch, with the identity token in a header:
+
+```http
+POST /v1/batch
+Authorization: Bearer mq_live_…
+Maqetin-Identity-Token: eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6…
+
+{
+  "batch": [
+    {
+      "type": "identify",
+      "userId": "u_1042",
+      "anonymousId": "9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04",
+      "traits": { "email": "ada@example.com", "firstName": "Ada", "plan": "starter" },
+      "context": { "consent": { "analytics": "granted", "adStorage": "granted", "ts": "2026-11-03T09:14:12.477Z" } }
+    },
+    {
+      "type": "track",
+      "event": "account.created",
+      "userId": "u_1042",
+      "anonymousId": "9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04",
+      "properties": { "plan": "starter" }
+    }
+  ]
+}
+```
+
+`identify` sends the anonymous id with the user id. That is how Maqetin links the touchpoint, made before sign-up, to the person.
+
+**What Maqetin stores.** The contact's export, trimmed:
+
+```json
+{
+  "profile": {
+    "userId": "u_1042",
+    "email": "ada@example.com",
+    "anonymousIds": ["9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04"],
+    "traits": { "firstName": "Ada", "plan": "starter" },
+    "firstTouch": {
+      "touchpointId": "Qm7tX2vLp9KcR4nZ8wBdA",
+      "capturedAt": "2026-11-03T09:14:12.480Z",
+      "utm": { "source": "search", "medium": "cpc", "name": "winter-sale", "term": "green tea" },
+      "clickIdNames": ["gclid"]
+    },
+    "lastTouch": {
+      "touchpointId": "Qm7tX2vLp9KcR4nZ8wBdA",
+      "capturedAt": "2026-11-03T09:14:12.480Z",
+      "utm": { "source": "search", "medium": "cpc", "name": "winter-sale", "term": "green tea" },
+      "clickIdNames": ["gclid"]
+    }
+  },
+  "touchpoints": {
+    "items": [
+      {
+        "id": "Qm7tX2vLp9KcR4nZ8wBdA",
+        "eventId": "0f6d8a52-31c7-4b9e-a0d4-6e2b9c7f1a38",
+        "userId": null,
+        "anonymousId": "9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04",
+        "deviceId": "c41f7e2a-8b5d-4a9c-b3e6-1d7f0a2c9e85",
+        "utm": { "source": "search", "medium": "cpc", "name": "winter-sale", "term": "green tea" },
+        "clickIds": { "gclid": "Cj0KCQiA-example" },
+        "capturedAt": "2026-11-03T09:14:12.480Z",
+        "consent": { "analytics": "granted", "adStorage": "granted", "v": 1, "ts": "2026-11-03T09:14:12.477Z" },
+        "trusted": false,
+        "expiresAt": "2027-02-01T09:14:12.480Z"
+      }
+    ],
+    "nextCursor": null
+  },
+  "consents": {
+    "items": [
+      {
+        "id": "Hc5rW9kTb3MzQ7xNf2LpG",
+        "subject": "c41f7e2a-8b5d-4a9c-b3e6-1d7f0a2c9e85",
+        "userId": null,
+        "anonymousId": "9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04",
+        "at": "2026-11-03T09:14:12.477Z",
+        "consent": {
+          "analytics": "granted",
+          "adStorage": "granted",
+          "adUserData": "unset",
+          "adPersonalization": "unset",
+          "push": "unset",
+          "gpc": false,
+          "childDirected": false,
+          "v": 1
+        },
+        "textVersion": 1,
+        "source": "sdk",
+        "expiresAt": "2029-11-03T09:14:12.477Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}
+```
+
+What to notice:
+
+- **The touchpoint holds the click id** for 90 days, then Maqetin deletes it. It was recorded for the anonymous visitor, so its `userId` stays `null`. Maqetin finds it through the profile's `anonymousIds`.
+- **The first and last touch** keep the campaign and the click id's name, `gclid`, never its value. They stay as long as the contact. Here both are the same touchpoint.
+- **The stored `page.viewed`** keeps its campaign without the click id. A contact's **Activity** tab shows it that way.
+- **The consent record** is made from the first event sent after the answer, here the anonymous page view, so its `userId` is `null`. Its `subject` is the device id, and `textVersion` is the `v` you passed. It is kept for 3 years. The same answer on later events is not stored again.
+- `trusted` is `false` and `source` is `sdk`: the data came from a browser with a public key.
+
+A touchpoint comes from a `track` event that carries the campaign. Here only the landing page view does: the visitor signed up on a later page, whose address has no UTM parameters.
+
+## 2. Social ad first, video ad a week later
+
+**Visit 1, 3 November.** The visitor clicks a social ad, lands on `/?fbclid=IwAR-example&utm_source=social&utm_medium=paid_social&utm_campaign=gift-boxes`, accepts all, looks at the pricing page and leaves. Their page view makes a touchpoint for their anonymous id, as in scenario 1.
+
+**Visit 2, 10 November.** They click a video ad and land on `/?ttclid=E.C.P.example&utm_source=video&utm_medium=paid_social&utm_campaign=matcha-launch`. This time your consent tool's cookie holds their answer, so your server knows it on the request itself. The helper keeps their anonymous id and sets `mq_tp` from your own server:
+
+```json
+{
+  "anonymousId": "5e8a3c71-0f2b-4d6e-8a9c-7b1d4f2e6a93",
+  "clickIds": { "ttclid": "E.C.P.example" },
+  "campaign": {
+    "source": "video",
+    "medium": "paid_social",
+    "name": "matcha-launch",
+    "clickIds": { "ttclid": "E.C.P.example" }
+  },
+  "setCookies": [
+    "mq_tp=ttclid=E.C.P.example&t=1794333761115; Max-Age=7776000; Path=/; SameSite=Lax; Secure"
+  ]
+}
+```
+
+`mq_aid` already holds a valid anonymous id, so the helper leaves it. The new click id replaces the old one in `mq_tp`. The web client reads the cookie your server set and does not rewrite it. It sends the landing page view with the new click id, and the visitor signs up.
+
+**What Maqetin stores:**
+
+```json
+{
+  "profile": {
+    "userId": "u_1043",
+    "firstTouch": {
+      "capturedAt": "2026-11-03T20:31:07.902Z",
+      "utm": { "source": "social", "medium": "paid_social", "name": "gift-boxes" },
+      "clickIdNames": ["fbclid"]
+    },
+    "lastTouch": {
+      "capturedAt": "2026-11-10T18:02:41.115Z",
+      "utm": { "source": "video", "medium": "paid_social", "name": "matcha-launch" },
+      "clickIdNames": ["ttclid"]
+    }
+  },
+  "touchpoints": {
+    "items": [
+      { "anonymousId": "5e8a3c71-0f2b-4d6e-8a9c-7b1d4f2e6a93", "clickIds": { "ttclid": "E.C.P.example" }, "capturedAt": "2026-11-10T18:02:41.115Z" },
+      { "anonymousId": "5e8a3c71-0f2b-4d6e-8a9c-7b1d4f2e6a93", "clickIds": { "fbclid": "IwAR-example" }, "capturedAt": "2026-11-03T20:31:07.902Z" }
+    ]
+  }
+}
+```
+
+Both touchpoints carry the same anonymous id, so the one `identify` links both. The first touch is the earliest touchpoint, the last touch the latest. A later touchpoint moves only the last touch.
+
+## 3. Accepts analytics only
+
+The visitor lands on `/?li_fat_id=example-1&utm_source=social&utm_medium=paid_social&utm_campaign=b2b-teas` and chooses **Analytics only**: `analytics` granted, `adStorage` denied.
+
+- **The browser** keeps the consent record and the ids, but no `mq_tp` cookie and no `maqetin.touchpoint`. The click id is never read.
+- **The landing page view** carries the UTM parameters and no `clickIds`:
+
+  ```json
+  "campaign": { "source": "social", "medium": "paid_social", "name": "b2b-teas" }
+  ```
+
+- **Maqetin stores** a touchpoint with the campaign and no click id. The touch summary has no click id names:
+
+  ```json
+  "touchpoints": { "items": [{ "utm": { "source": "social", "medium": "paid_social", "name": "b2b-teas" }, "clickIds": {} }] },
+  "profile": { "firstTouch": { "utm": { "source": "social", "medium": "paid_social", "name": "b2b-teas" }, "clickIdNames": [] } }
+  ```
+
+- **The consent record** holds `"adStorage": "denied"`.
+
+So without ad storage consent you still learn the campaign, but not the click.
+
+## 4. Rejects all
+
+The visitor lands from a search ad with `msclkid` and chooses **Reject all**.
+
+- **The browser** holds `maqetin.consent` only. No id, no cookie.
+- **Nothing is sent.** `track` and `identify` return `false` and are reported to `onError` with the kind `consent`. The automatic page view is dropped without a report.
+- **Maqetin stores nothing**: no contact, no touchpoint and no consent record. A no to `analytics` sends nothing, so your consent tool is the record of the refusal.
+
+## 5. Accepts, signs up, then withdraws
+
+The visitor lands from a search ad, accepts all and signs up, as in scenario 1. Later they open your consent tool and turn everything off. Your tool's callback calls `setConsent` with `analytics` and `adStorage` denied.
+
+- **The browser** drops the calls not yet sent, forgets the person and the identity token, and deletes `mq_aid`, `mq_tp`, `_fbc`, the ids and the click ids. It keeps `maqetin.consent`, which now says denied.
+- **Nothing more is sent.** The withdrawal itself is not sent either: nothing may be sent once `analytics` is denied. A later `track` returns `false` and is reported to `onError` with the kind `consent`.
+- **Maqetin keeps** what it received before the withdrawal: the events, the touchpoint and the record of the yes. It has no record of the withdrawal.
+
+To erase what was stored, [delete the contact](/data/contacts#delete-a-contact) from your server. If the visitor says yes again later, the SDK starts a new anonymous id.
+
+## 6. Direct visit
+
+The visitor types your address, accepts all and signs up. The address has no click id and no UTM parameters.
+
+- The page views carry no `campaign`.
+- Maqetin makes no touchpoint.
+- The contact's export has `"firstTouch": null`, `"lastTouch": null` and an empty `touchpoints` list.
+
+## Check your own site
+
+- In the browser's network tab, no request goes to `/v1/batch` before the visitor answers your consent tool.
+- After a yes, the landing page view holds `context.consent`, and with ad storage consent, `context.campaign.clickIds` once.
+- The response to a landing request with a click id sets `mq_tp`, once the consent tool's cookie holds a yes to ad storage.
+- The batch with `identify` carries the `Maqetin-Identity-Token` header and the same `anonymousId` as the earlier page views.
+- A contact's export shows the touchpoint, the first and last touch, and one consent record.

@@ -43,7 +43,8 @@
           {
             "group": "Scenarios",
             "pages": [
-              "scenarios/finish-id-check"
+              "scenarios/finish-id-check",
+              "scenarios/ad-click-to-sign-up"
             ]
           },
           {
