@@ -307,9 +307,11 @@ Why on your server: some browsers cut a cookie a script writes to 24 hours on a 
 
 The web client reads `mq_aid` and `mq_tp` and never rewrites a cookie that already holds the same value, so the cookies keep the life your server gave them.
 
-**Consent.** Each cookie needs its own purpose. `mq_aid`, and so `anonymousId` and `send`, needs `analytics` (0.5.1 or later; in 0.5.0 everything follows `adStorage`). `mq_tp` and `_fbc` need `adStorage`. A purpose is allowed when it is `granted`, or with `jurisdiction: 'opt-out'` for a visitor who has not denied it. `denied` always wins.
+**Consent.** Each cookie needs its own purpose. `mq_aid`, and so `anonymousId` and `send`, needs `analytics`. `mq_tp` and `_fbc` need `adStorage`. A purpose is allowed when it is `granted`, or with `jurisdiction: 'opt-out'` for a visitor who has not denied it. `denied` always wins.
 
-- If you leave `analytics` out, `mq_aid` and `send` follow `adStorage`. Pass `analytics` whenever your consent tool asks for it apart from advertising.
+- A purpose you leave out has not been decided: it is allowed only with `jurisdiction: 'opt-out'`. Without `analytics`, the default (opt-in) writes no `mq_aid`, returns no `anonymousId` and sends nothing, whatever `adStorage` says. Pass both purposes from your consent tool.
+- With `jurisdiction: 'opt-out'`, a visitor who denied ads but gave no analytics answer gets `mq_aid`, and `send` sends. Pass `analytics: 'denied'` when they refused it.
+- Before 0.6.0, `mq_aid` and `send` followed `adStorage` when you left `analytics` out (and in 0.5.0, always).
 - A visitor who denies analytics but allows ads keeps the click ids in `mq_tp`, with no anonymous id, and nothing is sent.
 - With analytics but not ad storage, `send` sends the UTM parameters without the click ids.
 - With neither, `setCookies` is empty and `anonymousId` is absent.
@@ -329,7 +331,7 @@ const { anonymousId, clickIds, campaign, setCookies } = mq.touchpoints.fromReque
 
 | Option | Type | Default | What it does |
 |---|---|---|---|
-| `consent.analytics` | `'granted' \| 'denied' \| 'unset'` | Follows `adStorage` | The visitor's choice for analytics. `mq_aid` is written, and `send` sends, when it is `granted`, or in an opt-out jurisdiction unless it is `denied`. 0.5.1 or later |
+| `consent.analytics` | `'granted' \| 'denied' \| 'unset'` | `'unset'` (before 0.6.0: follows `adStorage`) | The visitor's choice for analytics. `mq_aid` is written, and `send` sends, when it is `granted`, or in an opt-out jurisdiction unless it is `denied`. 0.5.1 or later |
 | `consent.adStorage` | `'granted' \| 'denied' \| 'unset'` | None | The visitor's choice for ad storage. `mq_tp` and `_fbc` are written when it is `granted`, or in an opt-out jurisdiction unless it is `denied` |
 | `jurisdiction` | `'opt-in' \| 'opt-out'` | `'opt-in'` | `opt-out`: each cookie is written until the visitor denies its purpose |
 | `domain` | `string` | This host only | The registrable domain, such as `example.com`, to share the cookies across subdomains. Give the web client the same value as `cookieDomain`, so both write the cookies in one scope |
