@@ -54,6 +54,7 @@
               "data/profiles",
               "data/consent",
               "data/ad-clicks",
+              "data/sign-ups-by-campaign",
               "data/contacts",
               "data/segments",
               "data/identity-verification"

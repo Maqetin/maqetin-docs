@@ -1,0 +1,54 @@
+---
+title: "Sign-ups by campaign"
+description: "How many people signed up in a date range, and which ad or campaign brought them: by first touch and by last touch before sign-up."
+---
+
+The console's **Analytics** page shows **Sign-ups by campaign**: how many people signed up between two dates, and the campaign that brought each of them. It reads the touchpoints Maqetin records from ad clicks and campaign links, so it needs [ad clicks](/data/ad-clicks) set up first. Every member of the workspace can open it.
+
+## What counts as a sign-up
+
+A sign-up is a contact your app creates with `identify`: the first time your app identifies a person, Maqetin creates their contact. The report counts it on the day the contact was created. A later `identify` for the same person is not a new sign-up.
+
+## First touch and last touch before sign-up
+
+Each sign-up is credited twice, once in each column:
+
+- **First touch**: the campaign of the first landing the person had, before they signed up.
+- **Last touch before sign-up**: the campaign of their latest landing at or before the moment they signed up.
+
+A landing after sign-up, such as a retargeting ad a month later, moves neither column. The ad that brought the sign-up stays on record. See the [sign-up touch](/data/ad-clicks#how-the-touchpoint-reaches-the-person).
+
+Both columns answer different questions. First touch shows which campaigns bring people to you for the first time. Last touch before sign-up shows which campaigns get them over the line. A person who first came from a social ad and signed up a week later after a video ad counts for the social campaign under **First touch** and for the video campaign under **Last touch before sign-up**. [From ad click to sign-up](/scenarios/ad-click-to-sign-up#2-social-ad-first-video-ad-a-week-later) walks through that case.
+
+When one landing was both the first and the last before sign-up, the same row counts the person in both columns.
+
+## How a campaign is named
+
+Each row of the report is a channel: a **Source**, a **Medium** and a **Campaign**.
+
+- **From UTM parameters.** A landing with UTM parameters is named by `utm_source`, `utm_medium` and `utm_campaign`, trimmed and in lower case, so `Spring` and `spring ` count as one campaign. A parameter the landing did not carry shows as a dash.
+- **From a click id.** A landing with a click id and no UTM parameter is named by its click id: the ad platform that click id belongs to as the source, and `cpc`, `display` or `paid` as the medium, with no campaign name. An ad platform that tags its links on its own still gets its own row. Maqetin reads the click id's name only, never its value.
+- **No campaign.** A sign-up whose landing carried no UTM parameter and no click id, such as a [direct visit](/scenarios/ad-click-to-sign-up#6-direct-visit), counts under **No campaign**.
+
+**No campaign** also holds:
+
+- **People who already had accounts.** When you add the SDK to an app that is already live, each existing user becomes a contact the first time your app identifies them, so each counts as a sign-up with no campaign. Expect a burst of sign-ups with no campaign in the first days after you add the SDK.
+- **Contacts from before Maqetin kept sign-up touches.** A contact created before Maqetin kept a profile's first touch and sign-up touch may count under **No campaign** even if an ad brought them.
+
+## Choose the dates
+
+Set **From** and **To**. The report counts the sign-ups of both days and every day between them, at most 366 days. The dates are local dates in the workspace's time zone; the page shows the time zone it used under the count. The page opens on the last 30 days, ending today by your computer's date.
+
+A range with **To** before **From**, or longer than 366 days, shows its error under **To** and is not read.
+
+The dates are kept in the page's address, so you can share a link to a range.
+
+## Read the report
+
+- **Sign-ups**: the number of sign-ups in the range, each counted once.
+- The table, the channel with the most sign-ups first. Each column shows the number of sign-ups and their share of all sign-ups in the range. Each column adds up to the total.
+- The table lists at most 100 channels. **No campaign** is always among them when it has sign-ups. When a range has more channels than the report can list, the page says so, and each column adds up to less than the total. Choose fewer days to see the rest.
+
+A range with no sign-ups shows **No sign-ups between** its two dates.
+
+The report has no API route: it is in the console only. To read a contact's own touches from your server, use [Export a contact](/api-reference/contacts#export-a-contact).
