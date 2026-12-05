@@ -223,6 +223,12 @@ Maqetin-Identity-Token: eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6…
       "capturedAt": "2026-11-03T09:14:12.480Z",
       "utm": { "source": "search", "medium": "cpc", "name": "winter-sale", "term": "green tea" },
       "clickIdNames": ["gclid"]
+    },
+    "signupTouch": {
+      "touchpointId": "Qm7tX2vLp9KcR4nZ8wBdA",
+      "capturedAt": "2026-11-03T09:14:12.480Z",
+      "utm": { "source": "search", "medium": "cpc", "name": "winter-sale", "term": "green tea" },
+      "clickIdNames": ["gclid"]
     }
   },
   "touchpoints": {
@@ -275,7 +281,7 @@ Maqetin-Identity-Token: eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6…
 What to notice:
 
 - **The touchpoint holds the click id** for 90 days, then Maqetin deletes it. It was recorded for the anonymous visitor, so its `userId` stays `null`. Maqetin finds it through the profile's `anonymousIds`.
-- **The first and last touch** keep the campaign and the click id's name, `gclid`, never its value. They stay as long as the contact. Here both are the same touchpoint.
+- **The first, last and sign-up touch** keep the campaign and the click id's name, `gclid`, never its value. They stay as long as the contact. Here all three are the same touchpoint.
 - **The stored `page.viewed`** keeps its campaign without the click id. A contact's **Activity** tab shows it that way.
 - **The consent record** is made from the first event sent after the answer, here the anonymous page view, so its `userId` is `null`. Its `subject` is the device id, and `textVersion` is the `v` you passed. `at` is the time the browser gave for the answer; `receivedAt` is when Maqetin first received it, by Maqetin's own clock. It is kept for 3 years. The same answer on later events is not stored again.
 - `trusted` is `false` and `source` is `sdk`: the data came from a browser with a public key.
@@ -321,6 +327,11 @@ A touchpoint comes from a `track` event that carries the campaign. Here only the
       "capturedAt": "2026-11-10T18:02:41.115Z",
       "utm": { "source": "video", "medium": "paid_social", "name": "matcha-launch" },
       "clickIdNames": ["ttclid"]
+    },
+    "signupTouch": {
+      "capturedAt": "2026-11-10T18:02:41.115Z",
+      "utm": { "source": "video", "medium": "paid_social", "name": "matcha-launch" },
+      "clickIdNames": ["ttclid"]
     }
   },
   "touchpoints": {
@@ -332,7 +343,7 @@ A touchpoint comes from a `track` event that carries the campaign. Here only the
 }
 ```
 
-Both touchpoints carry the same anonymous id, so the one `identify` links both. The first touch is the earliest touchpoint, the last touch the latest. A later touchpoint moves only the last touch.
+Both touchpoints carry the same anonymous id, so the one `identify` links both. The first touch is the earliest touchpoint, the last touch the latest, and the sign-up touch the latest one before the visitor signed up: here the video ad. A later touchpoint moves only the last touch. If the customer clicks another ad next month, the last touch becomes that ad, while the sign-up touch stays the video ad that brought the sign-up.
 
 ## 3. Accepts analytics only
 
@@ -380,7 +391,7 @@ The visitor types your address, accepts all and signs up. The address has no cli
 
 - The page views carry no `campaign`.
 - Maqetin makes no touchpoint.
-- The contact's export has `"firstTouch": null`, `"lastTouch": null` and an empty `touchpoints` list.
+- The contact's export has `"firstTouch": null`, `"lastTouch": null`, `"signupTouch": null` and an empty `touchpoints` list.
 
 ## 7. Signs up on the landing page
 
@@ -395,7 +406,8 @@ The visitor clicks a search ad and lands on `/?gclid=Cj0KCQiA-example-2&utm_sour
   "touchpoints": { "items": [{ "utm": { "source": "search", "medium": "cpc", "name": "landing-form" }, "clickIds": { "gclid": "Cj0KCQiA-example-2" } }] },
   "profile": {
     "firstTouch": { "utm": { "source": "search", "medium": "cpc", "name": "landing-form" }, "clickIdNames": ["gclid"] },
-    "lastTouch": { "utm": { "source": "search", "medium": "cpc", "name": "landing-form" }, "clickIdNames": ["gclid"] }
+    "lastTouch": { "utm": { "source": "search", "medium": "cpc", "name": "landing-form" }, "clickIdNames": ["gclid"] },
+    "signupTouch": { "utm": { "source": "search", "medium": "cpc", "name": "landing-form" }, "clickIdNames": ["gclid"] }
   }
 }
 ```
@@ -410,4 +422,4 @@ The visitor clicks a search ad and lands on `/?gclid=Cj0KCQiA-example-2&utm_sour
 - After a yes, the landing page view holds `context.consent`, and with ad storage consent, `context.campaign.clickIds` once. No later event of the page carries `context.campaign`.
 - The response to a landing request with a click id sets `mq_tp`, once the consent tool's cookie holds a yes to ad storage.
 - The batch with `identify` carries the `Maqetin-Identity-Token` header and the same `anonymousId` as the earlier page views.
-- A contact's export shows the touchpoint, the first and last touch, and one consent record.
+- A contact's export shows the touchpoint, the first, last and sign-up touch, and one consent record.

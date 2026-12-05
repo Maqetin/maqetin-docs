@@ -31,7 +31,7 @@ flowchart TD
   D --> E["The visitor's next event carries the click ids, once"]
   E --> F["Maqetin records a touchpoint for the anonymous visitor"]
   F --> G["identify links the visitor to your user"]
-  G --> H["The profile keeps a summary of its first and last touch"]
+  G --> H["The profile keeps a summary of its first, last and sign-up touch"]
 ```
 
 1. **Capture.** On the landing page, the click ids and UTM parameters are read from the address. Your server reads them when it answers the request, with the cookie helper. The web SDK reads them when the page loads.
@@ -39,9 +39,9 @@ flowchart TD
 3. **Send once.** The first `track` after the click, page views included, carries the click ids and the time of the click, whichever page it comes from. Later events do not carry them again. A reload of the landing page is the same click, not a new one. The UTM parameters go the same way, once per page load: on the first `track` or page view of a landing, never on an `identify`, and not again on a reload of a landing whose click ids were sent (0.5.2 or later; 0.5.0 and 0.5.1 send them with every event while the address carries them, which makes a touchpoint per event on a landing page with its own sign-up form).
 4. **Record.** Each `track` event, page views included, that carries click ids or UTM parameters becomes a touchpoint in Maqetin: its UTM parameters, its click ids, when it was captured, and the consent snapshot of the event. Maqetin keeps the click ids in the touchpoint only. It removes them from the event it stores, so a contact's **Activity** tab shows an event's campaign without its click ids.
 5. **Link.** Before sign-up, the touchpoint belongs to the visitor's anonymous id. When your app calls `identify` with that anonymous id, Maqetin finds the touchpoints of the user and of their anonymous ids. The web SDK sends the anonymous id with `identify` for you. From your server, pass it yourself (see [Set it up](#set-it-up)).
-6. **First and last touch.** The profile keeps a summary of its earliest touchpoint and its latest one: when it was captured, its UTM parameters, and which click ids it had, by name only (`gclid`, not its value). A newer touchpoint moves the last touch; only an earlier one moves the first. A touch recorded before Maqetin kept this summary has no UTM parameters or click id names, until the contact's next `identify` while its touchpoint is still kept.
+6. **First, last and sign-up touch.** The profile keeps a summary of its earliest touchpoint and its latest one: when it was captured, its UTM parameters, and which click ids it had, by name only (`gclid`, not its value). A newer touchpoint moves the last touch; only an earlier one moves the first. It also keeps the **sign-up touch**: the latest touchpoint captured at or before the contact was created, which is when your app first called `identify` for them. A touchpoint after that, such as a retargeting ad a month later, moves the last touch but never the sign-up touch, so the ad that brought the sign-up stays on record. A touchpoint from before sign-up that reaches Maqetin late still counts, whatever order they arrive in. A touch recorded before Maqetin kept this summary has no UTM parameters or click id names, until the contact's next `identify` while its touchpoint is still kept. A contact created before Maqetin kept the sign-up touch has none until its next `identify` while a touchpoint from before its sign-up is still kept.
 
-Maqetin deletes each touchpoint, with its click ids, 90 days after it was captured. The profile's first and last touch summary stays as long as the contact, so where a customer came from outlives the click ids. When you delete a contact, Maqetin erases their touchpoints and the profile's summary with the rest of their data ([Delete a contact](/data/contacts#delete-a-contact)).
+Maqetin deletes each touchpoint, with its click ids, 90 days after it was captured. The profile's first, last and sign-up touch summary stays as long as the contact, so where a customer came from outlives the click ids. When you delete a contact, Maqetin erases their touchpoints and the profile's summary with the rest of their data ([Delete a contact](/data/contacts#delete-a-contact)).
 
 ## What you can see today
 
@@ -146,5 +146,5 @@ UTM parameters, kept on the event's `campaign` under the names in brackets:
 
 ## What Maqetin does not do
 
-- Maqetin does not send conversions or click ids to ad platforms. It keeps the touchpoints, click ids included, for 90 days, and the profile's first and last touch summary, without click id values, as long as the contact.
+- Maqetin does not send conversions or click ids to ad platforms. It keeps the touchpoints, click ids included, for 90 days, and the profile's first, last and sign-up touch summary, without click id values, as long as the contact.
 - When the address carries an `fbclid`, the cookie helper also writes `_fbc`, a click cookie some ad platforms read, for their own scripts and for conversion uploads you run yourself. Maqetin does not read it.
