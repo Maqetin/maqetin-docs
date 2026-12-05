@@ -1,20 +1,24 @@
 ---
 title: "Sign-ups by campaign"
-description: "How many people signed up in a date range, and which ad or campaign brought them: by first touch and by last touch before sign-up."
+description: "How many contacts signed up in a date range, and which campaign brought them: by first touch and by last touch before sign-up."
 ---
 
-The console's **Analytics** page shows **Sign-ups by campaign**: how many people signed up between two dates, and the campaign that brought each of them. It reads the touchpoints Maqetin records from ad clicks and campaign links, so it needs [ad clicks](/data/ad-clicks) set up first. Every member of the workspace can open it.
+The console's **Analytics** page shows **Sign-ups by campaign**: how many contacts signed up between two dates, and the campaign that brought each of them. It reads each contact's first touch and sign-up touch, the summary Maqetin keeps on the profile from [ad clicks and campaign links](/data/ad-clicks), so it needs those set up first. The summary outlives the 90 days Maqetin keeps a touchpoint, so an older range keeps its campaigns. Every member of the workspace can open it.
 
 ## What counts as a sign-up
 
 A sign-up is a contact your app creates with `identify`: the first time your app identifies a person, Maqetin creates their contact. The report counts it on the day the contact was created. A later `identify` for the same person is not a new sign-up.
 
+The count is of contacts, not of every account your app made: a visitor who refused analytics sends nothing, so they make no contact (see [Consent](/data/consent)), and a contact you deleted is no longer counted.
+
 ## First touch and last touch before sign-up
 
 Each sign-up is credited twice, once in each column:
 
-- **First touch**: the campaign of the first landing the person had, before they signed up.
-- **Last touch before sign-up**: the campaign of their latest landing at or before the moment they signed up.
+- **First touch**: the campaign of the first campaign landing the person had, before they signed up.
+- **Last touch before sign-up**: the campaign of their latest campaign landing at or before the moment they signed up.
+
+A campaign landing is a page view whose address carried a click id or a UTM parameter. A visit without one, such as typing your address, is not a landing here: a person who first came directly and later through an ad is credited to the ad in both columns.
 
 A landing after sign-up, such as a retargeting ad a month later, moves neither column. The ad that brought the sign-up stays on record. See the [sign-up touch](/data/ad-clicks#how-the-touchpoint-reaches-the-person).
 
@@ -27,8 +31,8 @@ When one landing was both the first and the last before sign-up, the same row co
 Each row of the report is a channel: a **Source**, a **Medium** and a **Campaign**.
 
 - **From UTM parameters.** A landing with UTM parameters is named by `utm_source`, `utm_medium` and `utm_campaign`, trimmed and in lower case, so `Spring` and `spring ` count as one campaign. A parameter the landing did not carry shows as a dash.
-- **From a click id.** A landing with a click id and no UTM parameter is named by its click id: the ad platform that click id belongs to as the source, and `cpc`, `display` or `paid` as the medium, with no campaign name. An ad platform that tags its links on its own still gets its own row. Maqetin reads the click id's name only, never its value.
-- **No campaign.** A sign-up whose landing carried no UTM parameter and no click id, such as a [direct visit](/scenarios/ad-click-to-sign-up#6-direct-visit), counts under **No campaign**.
+- **From a click id.** A landing with a click id and no `utm_source`, `utm_medium` or `utm_campaign` is named by its click id: the ad platform that click id belongs to as the source, and `cpc`, `display` or `paid` as the medium, with no campaign name. An ad platform that tags its links on its own still gets its own row. Maqetin reads the click id's name only, never its value.
+- **No campaign.** A sign-up whose landing carried none of `utm_source`, `utm_medium`, `utm_campaign` or a click id (a landing with only `utm_term` or `utm_content` counts as none), such as a [direct visit](/scenarios/ad-click-to-sign-up#6-direct-visit), counts under **No campaign**.
 
 **No campaign** also holds:
 
@@ -41,14 +45,14 @@ Set **From** and **To**. The report counts the sign-ups of both days and every d
 
 A range with **To** before **From**, or longer than 366 days, shows its error under **To** and is not read.
 
-The dates are kept in the page's address, so you can share a link to a range.
+Once you change a date, the range is kept in the page's address, so you can share a link to it. A link to the page before you change one opens on the last 30 days of whoever opens it.
 
 ## Read the report
 
 - **Sign-ups**: the number of sign-ups in the range, each counted once.
-- The table, the channel with the most sign-ups first. Each column shows the number of sign-ups and their share of all sign-ups in the range. Each column adds up to the total.
-- The table lists at most 100 channels. **No campaign** is always among them when it has sign-ups. When a range has more channels than the report can list, the page says so, and each column adds up to less than the total. Choose fewer days to see the rest.
+- The table, the channel with the most sign-ups across both columns first. Each column shows the number of sign-ups and their share of all sign-ups in the range. Each column adds up to the total.
+- The table lists at most 100 channels. **No campaign** is listed when it has sign-ups. When a range has more channels than the report can list, the page says so, and each column adds up to less than the total. Choose fewer days to see the rest.
 
 A range with no sign-ups shows **No sign-ups between** its two dates.
 
-The report has no API route: it is in the console only. To read a contact's own touches from your server, use [Export a contact](/api-reference/contacts#export-a-contact).
+The report is in the console only: no API key can read it. To read a contact's own touches from your server, use [Export a contact](/api-reference/contacts#export-a-contact).
