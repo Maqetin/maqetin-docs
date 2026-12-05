@@ -5,7 +5,7 @@ description: "Configure the JavaScript SDK for consent, ad click capture and ide
 tag: "SDK"
 ---
 
-Fernleaf Tea, an online tea shop in London, pays for ads. It wants to know which ad brought each customer, and it may only store an id on a visitor's device after the visitor says yes. This page sets up `@maqetin/sdk-js` 0.5.2 for that, then follows seven visitors through the site and shows the data at each step: what the browser keeps, what it sends, and what Maqetin stores.
+Fernleaf Tea, an online tea shop in London, pays for ads. It wants to know which ad brought each customer, and it may only store an id on a visitor's device after the visitor says yes. This page sets up `@maqetin/sdk-js` 0.6.0 for that, then follows seven visitors through the site and shows the data at each step: what the browser keeps, what it sends, and what Maqetin stores.
 
 The ideas behind it are in [Consent](/data/consent) and [Ad clicks](/data/ad-clicks). This page is the hands-on version.
 
@@ -251,6 +251,7 @@ Maqetin-Identity-Token: eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6…
         "userId": null,
         "anonymousId": "9b2e6f1c-4d7a-4c2e-9f3b-2a8d5e7c1f04",
         "at": "2026-11-03T09:14:12.477Z",
+        "receivedAt": "2026-11-03T09:14:12.912Z",
         "consent": {
           "analytics": "granted",
           "adStorage": "granted",
@@ -276,7 +277,7 @@ What to notice:
 - **The touchpoint holds the click id** for 90 days, then Maqetin deletes it. It was recorded for the anonymous visitor, so its `userId` stays `null`. Maqetin finds it through the profile's `anonymousIds`.
 - **The first and last touch** keep the campaign and the click id's name, `gclid`, never its value. They stay as long as the contact. Here both are the same touchpoint.
 - **The stored `page.viewed`** keeps its campaign without the click id. A contact's **Activity** tab shows it that way.
-- **The consent record** is made from the first event sent after the answer, here the anonymous page view, so its `userId` is `null`. Its `subject` is the device id, and `textVersion` is the `v` you passed. It is kept for 3 years. The same answer on later events is not stored again.
+- **The consent record** is made from the first event sent after the answer, here the anonymous page view, so its `userId` is `null`. Its `subject` is the device id, and `textVersion` is the `v` you passed. `at` is the time the browser gave for the answer; `receivedAt` is when Maqetin first received it, by Maqetin's own clock. It is kept for 3 years. The same answer on later events is not stored again.
 - `trusted` is `false` and `source` is `sdk`: the data came from a browser with a public key.
 
 A touchpoint comes from a `track` event that carries the campaign. Here only the landing page view does: the SDK sends the campaign on the first `track` or page view of a landing only. Scenario 7 shows the same when the visitor never leaves the landing page.

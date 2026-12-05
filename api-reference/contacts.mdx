@@ -142,7 +142,7 @@ The first call has no cursor and starts every section. A section is complete whe
 <ResponseField name="data.events" type="object" required>`items` and `nextCursor`. Each event has `eventId`, `event`, `timestamp`, `receivedAt`, `userId`, `anonymousId`, `channel`, `properties` and `context`.</ResponseField>
 <ResponseField name="data.messages" type="object" required>`items` and `nextCursor`. Each item is one event of a message sent to the person, with its `messageId`, `eventType`, `timestamp`, `templateId` and `likelyBot`. A click or an open by a security scanner is here, flagged `likelyBot`.</ResponseField>
 <ResponseField name="data.touchpoints" type="object" required>`items` and `nextCursor`, newest first. Each touchpoint has `id`, `eventId`, `userId`, `anonymousId`, `deviceId`, `utm`, `clickIds`, `capturedAt`, `consent` (the consent snapshot of its event, or `null`), `trusted` and `expiresAt`.</ResponseField>
-<ResponseField name="data.consents" type="object" required>`items` and `nextCursor`, newest first. Each consent record has `id`, `subject`, `userId`, `anonymousId`, `at`, `consent`, `textVersion`, `source` (`sdk` or `api`) and `expiresAt`. See [Consent](/data/consent#what-maqetin-keeps).</ResponseField>
+<ResponseField name="data.consents" type="object" required>`items` and `nextCursor`, newest first. Each consent record has `id`, `subject`, `userId`, `anonymousId`, `at` (the answer's time, from the browser), `receivedAt` (when Maqetin first received it), `consent`, `textVersion`, `source` (`sdk` or `api`) and `expiresAt`. See [Consent](/data/consent#what-maqetin-keeps).</ResponseField>
 
 ## Delete a contact
 

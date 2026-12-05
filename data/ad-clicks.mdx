@@ -69,7 +69,7 @@ Your server can set the cookies only once it knows the visitor's answers, on the
 |---|---|
 | Click ids, in the web SDK | Ad storage consent: `adStorage` granted, or `optOut` mode while it is not denied. `analytics` too, as everything does |
 | Click ids, in the cookie helper | `adStorage` granted, or `jurisdiction: 'opt-out'` while it is not denied |
-| The anonymous id, in the cookie helper | `analytics` granted, or `jurisdiction: 'opt-out'` while it is not denied (0.5.1 or later). If you pass no `analytics`, or run 0.5.0, it follows `adStorage` |
+| The anonymous id, in the cookie helper | `analytics` granted, or `jurisdiction: 'opt-out'` while it is not denied. If you pass no `analytics`, it is not decided: no anonymous id unless the jurisdiction is opt-out (0.6.0 or later; before, it followed `adStorage`) |
 | UTM parameters | `analytics` only |
 
 See [Consent](/data/consent) for how your page passes the answer.
