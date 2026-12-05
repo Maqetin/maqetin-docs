@@ -1,6 +1,6 @@
 ---
 title: "Contacts"
-description: "Find a contact in the console, read their activity, messages, journeys and traits, and export or delete them for a privacy request."
+description: "Find a contact in the console, read their activity, messages, journeys, traits and where they came from, and export or delete them for a privacy request."
 ---
 
 A contact is a person your app identified, shown in the console. Each contact is one [profile](/data/profiles). Open **Contacts** in the console to see them.
@@ -34,6 +34,7 @@ Select a contact. The top of the profile shows:
 | **Messages** | Every message sent to the person, newest first, 25 a page |
 | **Journeys** | Every journey the person entered, the newest entry first, up to 50 |
 | **Traits** | The traits your app sent with `identify`: the standard fields first, then your own, sorted. Under them, the email details (**Email**, the email opt-in, **Suppressed**) and the record (`contactId`, `userId`, **Added**, **Updated**) |
+| **Source** | Where the person came from: their first and last touch, the touchpoints Maqetin still keeps, and their newest consent answer. See [Source](#source) |
 
 On **Activity**, events from before identify carry their `anonymousId`. **Refresh** reads new events without reloading the console; **Newer events** and **Older events** move between pages.
 
@@ -58,6 +59,16 @@ Select a message to see every event of it once, oldest first. Opens and clicks f
 | **Step** | The step the person is at, or ended at |
 | **Entered**, **Ended** | When they entered, and when they left, or **Still in it** |
 
+### Source
+
+**Source** follows the person back from sign-up to the ad or campaign link that brought them. It reads the [touchpoints](/data/ad-clicks) Maqetin recorded from their page views, before and after `identify`, and the [consent](/data/consent) their browser sent.
+
+- **First touch** and **Last touch**: the campaign on the first page view that carried one, and on the latest: source, medium, campaign, term and content, the click id by name with the ad platform it belongs to, and when it was captured. One card shows when both are the same page view. They stay as long as the contact.
+- **Touchpoints**: each campaign page view of the last 90 days, newest first, 20 a page, with its click id names and whether the visitor had granted ad storage. Maqetin deletes a touchpoint, with its click ids, 90 days after it was captured, so a contact whose touchpoints are gone keeps only the first and last touch.
+- **Consent**: the newest answer your consent tool passed for the person, with when it was given, by the device's clock, and when Maqetin received it, by its own. A device with a wrong clock can put an older answer on top; the export holds every record.
+
+A touch with no click id came from a campaign link without an ad click, or from an ad click while the visitor refused ad storage: its touchpoint row says which while it is kept. A contact no campaign brought, a direct visit, has no touch. Every member of the workspace sees this tab. It names each click id, never its value: the value is in the owner's [export](#export-a-contact).
+
 ## Privacy requests
 
 Only the workspace owner can export or delete a contact; an admin or a member sees no **Export** or **Delete contact** button. See [Members and roles](/workspace/members-and-roles).
@@ -77,7 +88,7 @@ Use an export to answer a person who asks for the data you hold about them.
 
 The file holds the profile (traits, email opt-in, devices, anonymous ids, last seen, and its [first and last touch](/data/ad-clicks)), every event with the ones from before identify, and every event of every message sent to them, with opens and clicks from mail scanners flagged `likelyBot`.
 
-The export from your server also holds the contact's [touchpoints](/data/ad-clicks), click ids included, and their [consent records](/data/consent#what-maqetin-keeps). The console's file does not include those two yet. See [Export a contact](/api-reference/contacts#export-a-contact).
+It also holds the contact's [touchpoints](/data/ad-clicks) of the last 90 days, click ids included, and every [consent record](/data/consent#what-maqetin-keeps). The export from your server holds the same. See [Export a contact](/api-reference/contacts#export-a-contact).
 
 ### Delete a contact
 

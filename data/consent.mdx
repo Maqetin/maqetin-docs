@@ -106,7 +106,7 @@ A visitor who has not answered yet keeps the ids an older SDK version stored, un
 - who gave it: the browser, the anonymous id, and the user id once you identify the visitor;
 - whether it came from a browser with a public key or from a call with a secret key.
 
-Maqetin keeps one record per answer: the same answer on later events is not stored again. It keeps each record for 3 years from the answer. The console does not show consent records; a contact's export from your server holds them ([Export a contact](/api-reference/contacts#export-a-contact)).
+Maqetin keeps one record per answer: the same answer on later events is not stored again. It keeps each record for 3 years from the answer. A contact's **Source** tab in the console shows their newest answer, with when it was given and when Maqetin received it ([Contacts](/data/contacts#source)); a contact's export holds every record ([Export a contact](/api-reference/contacts#export-a-contact)).
 
 Two things follow from how the records are made:
 
