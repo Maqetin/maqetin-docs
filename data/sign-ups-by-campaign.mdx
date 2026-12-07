@@ -28,7 +28,7 @@ When one landing was both the first and the last before sign-up, the same row co
 
 ## How a campaign is named
 
-Each row of the report is a channel: a **Source**, a **Medium** and a **Campaign**.
+Each row of the report is a channel: a **Source**, a **Medium** and a **Campaign**. The table can also add campaigns together, by source and medium or by source alone: see [Group the rows](#group-the-rows).
 
 - **From UTM parameters.** A landing with UTM parameters is named by `utm_source`, `utm_medium` and `utm_campaign`, trimmed and in lower case, so `Spring` and `spring ` count as one campaign. A parameter the landing did not carry shows as a dash.
 - **From a click id.** A landing with a click id and no `utm_source`, `utm_medium` or `utm_campaign` is named by its click id: the ad platform that click id belongs to as the source, and `cpc`, `display` or `paid` as the medium, with no campaign name. An ad platform that tags its links on its own still gets its own row. Maqetin reads the click id's name only, never its value.
@@ -47,11 +47,30 @@ A range with **To** before **From**, or longer than 366 days, shows its error un
 
 Once you change a date, the range is kept in the page's address, so you can share a link to it. A link to the page before you change one opens on the last 30 days of whoever opens it.
 
+## Group the rows
+
+Under the dates, choose how the table groups its rows:
+
+- **By campaign**: one row for each source, medium and campaign. The page opens on it.
+- **By source and medium**: the campaigns of one source and medium are added together, so every `google` / `cpc` campaign is one row. The **Campaign** column is hidden.
+- **By source**: every medium and campaign of one source is added together. Only the **Source** column is shown.
+
+Maqetin adds the sign-ups of a group together before it keeps the busiest rows, so a grouped row also counts the campaigns that **By campaign** had no room to list. Use **By source and medium** to compare channels such as paid search and paid social, and **By source** to compare platforms.
+
+At a grouped level, **No campaign** also holds the landings that carried UTM parameters but none of the fields the level keeps:
+
+- **By source and medium**: a landing with `utm_campaign` but no `utm_source` and no `utm_medium`.
+- **By source**: a landing with UTM parameters but no `utm_source`.
+
+The page says so under the table. Give every link a `utm_source` and these stay in their own rows.
+
+The choice is kept in the page's address with the dates, so a link opens on the same grouping.
+
 ## Read the report
 
-- **Sign-ups**: the number of sign-ups in the range, each counted once.
-- The table, the channel with the most sign-ups across both columns first. Each column shows the number of sign-ups and their share of all sign-ups in the range. Each column adds up to the total.
-- The table lists at most 100 channels. **No campaign** is listed when it has sign-ups. When a range has more channels than the report can list, the page says so, and each column adds up to less than the total. Choose fewer days to see the rest.
+- **Sign-ups**, beside the dates: the number of sign-ups in the range, each counted once.
+- The table, the row with the most sign-ups across both columns first. Each column shows the number of sign-ups and their share of all sign-ups in the range. Each column adds up to the total.
+- The table lists at most 100 rows. **No campaign** is listed when it has sign-ups. When a range has more rows than the report can list, the page says so, and each column adds up to less than the total. Choose fewer days to see the rest, or group the rows by source.
 
 A range with no sign-ups shows **No sign-ups between** its two dates.
 
